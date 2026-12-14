@@ -1,0 +1,11 @@
+spaces:
+  PHX:
+    project_id: phoenix
+    project_name: Project Phoenix
+    team_id: team-payments
+    aliases: [phoenix, paygate migration]
+  ATL:
+    project_id: atlas
+    project_name: Project Atlas
+    team_id: team-data-platform
+    aliases: [atlas]

@@ -1,0 +1,52 @@
+<ac:structured-macro ac:name="toc" ac:schema-version="1"><ac:parameter ac:name="maxLevel">3</ac:parameter></ac:structured-macro>
+
+<h1>Project Phoenix Overview</h1>
+
+<p>Project Phoenix replaces the legacy PayGate v1 card-payment monolith with a new microservice-based payments platform, the <strong>Phoenix Payments Platform</strong>. The project is owned by the Payments team and sponsored by Engineering leadership.</p>
+
+<ac:structured-macro ac:name="info" ac:schema-version="1">
+  <ac:rich-text-body>
+    <p>Status as of July 2025: <ac:structured-macro ac:name="status" ac:schema-version="1"><ac:parameter ac:name="colour">Green</ac:parameter><ac:parameter ac:name="title">ON TRACK</ac:parameter></ac:structured-macro></p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<h2>Goals</h2>
+<ul>
+  <li>Move all card payment processing from PayGate v1 to Phoenix with no more than 5 minutes of cumulative downtime.</li>
+  <li>Reach 99.95% monthly availability and a p99 API latency below 400 ms.</li>
+  <li>Cut the cost of processing one million transactions by 30% compared with PayGate v1.</li>
+  <li>Give merchants a single, versioned REST API (v2) with idempotent requests.</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul>
+  <li>Digital wallets such as Apple Pay and Google Pay (planned for phase 2).</li>
+  <li>Changes to the merchant onboarding portal.</li>
+  <li>Cryptocurrency payments.</li>
+</ul>
+
+<h2>People</h2>
+<table>
+  <tbody>
+    <tr><th>Role</th><th>Name</th><th>Contact</th></tr>
+    <tr><td>Executive sponsor</td><td><ac:link><ri:user ri:account-id="712020:rachel-kim"/></ac:link></td><td>Engineering leadership</td></tr>
+    <tr><td>Project owner</td><td><ac:link><ri:user ri:account-id="712020:linh-tran"/></ac:link></td><td>Slack: #phoenix-help</td></tr>
+    <tr><td>Technical lead</td><td><ac:link><ri:user ri:account-id="712020:marcus-webb"/></ac:link></td><td>Slack: #phoenix-dev</td></tr>
+    <tr><td>Program manager</td><td><ac:link><ri:user ri:account-id="712020:sofia-alvarez"/></ac:link></td><td>Slack: #phoenix-pmo</td></tr>
+    <tr><td>On-call lead</td><td><ac:link><ri:user ri:account-id="712020:daniel-okafor"/></ac:link></td><td>PagerDuty service: phoenix-payments</td></tr>
+  </tbody>
+</table>
+
+<h2>Timeline</h2>
+<p>The planned go-live date is <strong>October 14, 2025</strong>. Pilot merchants will be moved first, followed by the remaining merchants in three waves.</p>
+
+<h2>Budget</h2>
+<p>The approved budget is <strong>USD 1.2 million</strong>, covering 14 engineers, cloud infrastructure, and an external penetration test.</p>
+
+<h2>Related pages</h2>
+<ul>
+  <li><ac:link><ri:page ri:content-title="Phoenix Architecture"/></ac:link></li>
+  <li><ac:link><ri:page ri:content-title="Phoenix Payments API Reference"/></ac:link></li>
+  <li><ac:link><ri:page ri:content-title="Phoenix Release Plan"/></ac:link></li>
+  <li><ac:link><ri:page ri:content-title="Phoenix FAQ"/></ac:link></li>
+</ul>

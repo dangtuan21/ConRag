@@ -1,0 +1,80 @@
+<ac:structured-macro ac:name="toc" ac:schema-version="1"><ac:parameter ac:name="maxLevel">3</ac:parameter></ac:structured-macro>
+
+<h1>Phoenix Architecture</h1>
+
+<p>This page describes the logical and physical architecture of the Phoenix Payments Platform.</p>
+
+<h2>Design principles</h2>
+<ul>
+  <li><strong>Event-driven:</strong> services communicate through Kafka topics; synchronous calls are limited to the request path.</li>
+  <li><strong>Idempotent:</strong> every write endpoint accepts an <code>Idempotency-Key</code> header and is safe to retry.</li>
+  <li><strong>Stateless services:</strong> all state lives in PostgreSQL, Redis, or Kafka.</li>
+</ul>
+
+<h2>Services</h2>
+<table>
+  <tbody>
+    <tr><th>Service</th><th>Responsibility</th><th>Data store</th><th>Owner</th></tr>
+    <tr><td>api-gateway</td><td>Authentication (OAuth2), rate limiting, request validation</td><td>Redis</td><td>Payments</td></tr>
+    <tr><td>payment-orchestrator</td><td>Runs the payment state machine: authorize, capture, refund</td><td>PostgreSQL</td><td>Payments</td></tr>
+    <tr><td>ledger-service</td><td>Double-entry ledger; source of truth for balances</td><td>PostgreSQL</td><td>Payments</td></tr>
+    <tr><td>fraud-scoring</td><td>Real-time risk score for each authorization</td><td>Redis, model store</td><td>Risk</td></tr>
+    <tr><td>notification-service</td><td>Webhooks and email notifications to merchants</td><td>PostgreSQL</td><td>Payments</td></tr>
+  </tbody>
+</table>
+
+<h2>Infrastructure</h2>
+<ul>
+  <li>Runs on Kubernetes (Amazon EKS) in two regions: <strong>us-east-1</strong> (primary) and <strong>us-west-2</strong> (standby).</li>
+  <li>The multi-region setup is <strong>active-passive</strong>. Active-active was rejected because of cost and ledger consistency risk.</li>
+  <li>Database: PostgreSQL 15 with synchronous replication inside a region and asynchronous replication across regions.</li>
+  <li>Messaging: Apache Kafka (3 brokers per region). Payment events are published to the topic <code>phoenix.payments.v1</code>.</li>
+  <li>Cache: Redis 7 for rate-limit counters and idempotency keys (24 hour TTL).</li>
+</ul>
+
+<h2>Service level objectives</h2>
+<table>
+  <tbody>
+    <tr><th>Metric</th><th>Target</th></tr>
+    <tr><td>Availability (monthly)</td><td>99.95%</td></tr>
+    <tr><td>p99 latency, POST /payments</td><td>400 ms</td></tr>
+    <tr><td>Recovery time objective (RTO)</td><td>15 minutes</td></tr>
+    <tr><td>Recovery point objective (RPO)</td><td>1 minute</td></tr>
+  </tbody>
+</table>
+
+<h2>Payment flow</h2>
+<ol>
+  <li>The merchant calls <code>POST /v2/payments</code> through the api-gateway.</li>
+  <li>The gateway authenticates the client, checks the rate limit, and forwards the request to the payment-orchestrator.</li>
+  <li>The orchestrator asks fraud-scoring for a risk score. Scores above 0.85 are declined.</li>
+  <li>The orchestrator sends the authorization to the card network and records the result in the ledger-service.</li>
+  <li>A <code>payment.authorized</code> event is published to Kafka and the notification-service calls the merchant webhook.</li>
+</ol>
+
+<h2>Orchestrator configuration</h2>
+<p>Default timeouts are defined in the Helm values file:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+  <ac:parameter ac:name="language">yaml</ac:parameter>
+  <ac:parameter ac:name="title">payment-orchestrator values.yaml</ac:parameter>
+  <ac:plain-text-body><![CDATA[orchestrator:
+  replicas: 6
+  timeouts:
+    fraudScoringMs: 150
+    cardNetworkMs: 2500
+    ledgerWriteMs: 300
+  retries:
+    maxAttempts: 3
+    backoffMs: 200
+  kafka:
+    topic: phoenix.payments.v1
+    acks: all]]></ac:plain-text-body>
+</ac:structured-macro>
+
+<ac:structured-macro ac:name="note" ac:schema-version="1">
+  <ac:rich-text-body>
+    <p>If the card network call exceeds <code>cardNetworkMs</code>, the orchestrator marks the payment <code>PENDING_REVIEW</code> instead of failing it, so that no customer is charged twice.</p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<p>For incident handling, see <ac:link><ri:page ri:content-title="Runbook: Payment Gateway Incident Response"/></ac:link>.</p>

@@ -1,0 +1,43 @@
+<h1>Legacy PayGate v1 Migration Guide</h1>
+
+<ac:structured-macro ac:name="warning" ac:schema-version="1">
+  <ac:rich-text-body>
+    <p>This page is <strong>deprecated</strong> and kept for history. The dates and endpoints below were written in November 2024 and may be out of date. See the <ac:link><ri:page ri:content-title="Phoenix Release Plan"/></ac:link> for current dates.</p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<h2>Overview</h2>
+<p>PayGate v1 is the legacy card-payment system. Merchants must move to the Phoenix v2 API. The original plan was that PayGate v1 would be switched off on <strong>March 31, 2025</strong>.</p>
+
+<h2>Endpoint mapping</h2>
+<table>
+  <tbody>
+    <tr><th>PayGate v1</th><th>Phoenix v2</th></tr>
+    <tr><td><code>POST /v1/charge</code></td><td><code>POST /v2/payments</code></td></tr>
+    <tr><td><code>GET /v1/charge/{id}</code></td><td><code>GET /v2/payments/{id}</code></td></tr>
+    <tr><td><code>POST /v1/charge/{id}/settle</code></td><td><code>POST /v2/payments/{id}/capture</code></td></tr>
+    <tr><td><code>POST /v1/refund</code></td><td><code>POST /v2/payments/{id}/refunds</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Key differences</h2>
+<ul>
+  <li>Authentication changes from static API keys to OAuth 2.0 client credentials.</li>
+  <li>Amounts are now integers in the smallest currency unit; v1 used decimal strings.</li>
+  <li>The <code>Idempotency-Key</code> header is mandatory in v2.</li>
+  <li>The v1 refund window was 90 days; Phoenix allows 180 days.</li>
+</ul>
+
+<h2>Legacy example</h2>
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+  <ac:parameter ac:name="language">json</ac:parameter>
+  <ac:plain-text-body><![CDATA[POST https://paygate.corp.example.com/v1/charge
+{
+  "amount": "49.99",
+  "currency": "USD",
+  "card_token": "ct_12345"
+}]]></ac:plain-text-body>
+</ac:structured-macro>
+
+<h2>Contact</h2>
+<p>Questions about the migration were handled by the Payments team in <code>#paygate-migration</code>, which is now archived.</p>

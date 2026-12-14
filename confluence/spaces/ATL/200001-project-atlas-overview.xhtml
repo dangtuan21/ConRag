@@ -1,0 +1,59 @@
+<ac:structured-macro ac:name="toc" ac:schema-version="1"><ac:parameter ac:name="maxLevel">3</ac:parameter></ac:structured-macro>
+
+<h1>Project Atlas Overview</h1>
+
+<p>Project Atlas builds the company's streaming analytics platform. It ingests events from product systems, stores them in an Apache Iceberg lakehouse on Amazon S3, and serves dashboards and data science workloads. Atlas is owned by the Data Platform team.</p>
+
+<h2>Goals</h2>
+<ul>
+  <li>Make event data available for analysis within <strong>5 minutes</strong> of the event.</li>
+  <li>Replace the nightly batch ETL jobs with streaming pipelines.</li>
+  <li>Provide a single governed catalog of datasets with owners and quality checks.</li>
+</ul>
+
+<h2>People</h2>
+<table>
+  <tbody>
+    <tr><th>Role</th><th>Name</th></tr>
+    <tr><td>Project owner</td><td><ac:link><ri:user ri:account-id="712020:priya-nair"/></ac:link></td></tr>
+    <tr><td>Technical lead</td><td><ac:link><ri:user ri:account-id="712020:tomas-berg"/></ac:link></td></tr>
+  </tbody>
+</table>
+
+<h2>Architecture</h2>
+<ul>
+  <li><strong>Ingestion:</strong> Kafka Connect and Apache Flink read topics and write Iceberg tables.</li>
+  <li><strong>Storage:</strong> Apache Iceberg tables on Amazon S3, partitioned by event date.</li>
+  <li><strong>Query:</strong> Trino for ad hoc SQL; Spark for batch and machine learning jobs.</li>
+  <li><strong>Catalog and quality:</strong> an internal data catalog with automated freshness and null-rate checks.</li>
+</ul>
+
+<h2>Data sources</h2>
+<table>
+  <tbody>
+    <tr><th>Source</th><th>Topic</th><th>Status</th></tr>
+    <tr><td>Web and mobile clickstream</td><td><code>clickstream.events.v3</code></td><td>Live</td></tr>
+    <tr><td>Order system</td><td><code>orders.events.v2</code></td><td>Live</td></tr>
+    <tr><td>Phoenix payments</td><td><code>phoenix.payments.v1</code></td><td>Waiting for Phoenix go-live</td></tr>
+  </tbody>
+</table>
+
+<h2>Dependency on Project Phoenix</h2>
+<p>Payment analytics depends on the Phoenix Payments Platform publishing events to <code>phoenix.payments.v1</code>. Atlas can only onboard this source after Phoenix goes live. The Atlas team has built the consumer against the Phoenix sandbox events.</p>
+
+<h2>Timeline</h2>
+<table>
+  <tbody>
+    <tr><th>Milestone</th><th>Date</th></tr>
+    <tr><td>Clickstream and orders pipelines live</td><td>August 2025 (done)</td></tr>
+    <tr><td>Data catalog launch</td><td>October 7, 2025</td></tr>
+    <tr><td>Payment analytics available</td><td>November 18, 2025</td></tr>
+  </tbody>
+</table>
+
+<h2>Service levels</h2>
+<ul>
+  <li>Data freshness: 95% of events queryable within 5 minutes.</li>
+  <li>Pipeline availability: 99.5% per month.</li>
+  <li>Support: ask in <code>#atlas-help</code>; response within one business day.</li>
+</ul>

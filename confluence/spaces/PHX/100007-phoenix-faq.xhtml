@@ -1,0 +1,50 @@
+<h1>Phoenix FAQ</h1>
+
+<p>Answers to the questions we hear most often. If your question is not here, ask in <code>#phoenix-help</code>.</p>
+
+<h2>Access and environments</h2>
+
+<h3>How do I get sandbox access?</h3>
+<p>Post a request in <code>#phoenix-help</code> with your team name and merchant id. The Payments team issues sandbox client credentials within one business day.</p>
+
+<h3>How long is sandbox data kept?</h3>
+<p>Sandbox data is deleted after 30 days.</p>
+
+<h3>Is there a test card number?</h3>
+<p>Use the token <code>tok_sandbox_visa</code> for a successful authorization and <code>tok_sandbox_declined</code> for a decline.</p>
+
+<h2>Features</h2>
+
+<h3>Does Phoenix support refunds?</h3>
+<p>Yes. Full and partial refunds are supported up to 180 days after capture.</p>
+
+<h3>Which currencies are supported?</h3>
+<p>USD, EUR, GBP, and CAD at launch.</p>
+
+<h3>Is Apple Pay supported?</h3>
+<p>Not at launch. Apple Pay and Google Pay were postponed to phase 2, targeted for Q1 2026.</p>
+
+<h3>What is the API rate limit?</h3>
+<p>100 requests per second per merchant. Contact the Payments team if you need a higher limit.</p>
+
+<h2>Operations</h2>
+
+<h3>What should I do if a payment is stuck in PENDING_REVIEW?</h3>
+<p>Do not retry it. Phoenix reconciles these payments automatically every 10 minutes. If it is still pending after 1 hour, open a ticket with the payment id.</p>
+
+<h3>Who is on call?</h3>
+<p>The on-call rotation is managed in PagerDuty under the service <code>phoenix-payments</code>. The on-call lead is <ac:link><ri:user ri:account-id="712020:daniel-okafor"/></ac:link>.</p>
+
+<h2>Câu hỏi thường gặp (Tiếng Việt)</h2>
+
+<h3>Làm thế nào để có quyền truy cập môi trường sandbox?</h3>
+<p>Hãy gửi yêu cầu trong kênh <code>#phoenix-help</code> kèm tên nhóm và mã merchant. Nhóm Payments sẽ cấp thông tin xác thực sandbox trong vòng một ngày làm việc.</p>
+
+<h3>Phoenix có hỗ trợ hoàn tiền không?</h3>
+<p>Có. Phoenix hỗ trợ hoàn tiền toàn phần và một phần trong vòng 180 ngày kể từ ngày thu tiền.</p>
+
+<h3>Phoenix hỗ trợ những loại tiền tệ nào?</h3>
+<p>Khi ra mắt, Phoenix hỗ trợ USD, EUR, GBP và CAD.</p>
+
+<h3>Khi nào Apple Pay được hỗ trợ?</h3>
+<p>Apple Pay và Google Pay được hoãn sang giai đoạn 2, dự kiến vào quý 1 năm 2026.</p>

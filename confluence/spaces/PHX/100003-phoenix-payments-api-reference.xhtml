@@ -1,0 +1,103 @@
+<ac:structured-macro ac:name="toc" ac:schema-version="1"><ac:parameter ac:name="maxLevel">3</ac:parameter></ac:structured-macro>
+
+<h1>Phoenix Payments API Reference</h1>
+
+<p>The Phoenix Payments API is a versioned REST API. All requests and responses use JSON over HTTPS.</p>
+
+<h2>Base URLs</h2>
+<table>
+  <tbody>
+    <tr><th>Environment</th><th>Base URL</th></tr>
+    <tr><td>Sandbox</td><td><code>https://api.sandbox.phoenix.example.com/v2</code></td></tr>
+    <tr><td>Production</td><td><code>https://api.phoenix.example.com/v2</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Authentication</h2>
+<p>Phoenix uses OAuth 2.0 client credentials. Request an access token from <code>/oauth/token</code> and send it as a bearer token. Tokens expire after 15 minutes.</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+  <ac:parameter ac:name="language">bash</ac:parameter>
+  <ac:plain-text-body><![CDATA[curl -X POST https://api.sandbox.phoenix.example.com/v2/oauth/token \
+  -d grant_type=client_credentials \
+  -d client_id=YOUR_CLIENT_ID \
+  -d client_secret=YOUR_CLIENT_SECRET]]></ac:plain-text-body>
+</ac:structured-macro>
+
+<h2>Common rules</h2>
+<ul>
+  <li><strong>Idempotency:</strong> every <code>POST</code> must include an <code>Idempotency-Key</code> header (a UUID). Keys are remembered for 24 hours.</li>
+  <li><strong>Rate limit:</strong> 100 requests per second per merchant. Exceeding it returns HTTP 429 with a <code>Retry-After</code> header.</li>
+  <li><strong>Supported currencies at launch:</strong> USD, EUR, GBP, CAD.</li>
+  <li><strong>Amounts</strong> are integers in the smallest currency unit (for example, cents).</li>
+</ul>
+
+<h2>Endpoints</h2>
+<table>
+  <tbody>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td>POST</td><td><code>/payments</code></td><td>Create and authorize a payment</td></tr>
+    <tr><td>GET</td><td><code>/payments/{id}</code></td><td>Retrieve a payment</td></tr>
+    <tr><td>POST</td><td><code>/payments/{id}/capture</code></td><td>Capture an authorized payment</td></tr>
+    <tr><td>POST</td><td><code>/payments/{id}/refunds</code></td><td>Refund a captured payment, fully or partially</td></tr>
+  </tbody>
+</table>
+
+<h3>Create a payment</h3>
+<p>Request:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+  <ac:parameter ac:name="language">json</ac:parameter>
+  <ac:plain-text-body><![CDATA[POST /v2/payments
+Idempotency-Key: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+
+{
+  "amount": 4999,
+  "currency": "USD",
+  "capture": false,
+  "payment_method": {
+    "type": "card",
+    "token": "tok_sandbox_visa"
+  },
+  "metadata": { "order_id": "ORD-10042" }
+}]]></ac:plain-text-body>
+</ac:structured-macro>
+<p>Response (HTTP 201):</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+  <ac:parameter ac:name="language">json</ac:parameter>
+  <ac:plain-text-body><![CDATA[{
+  "id": "pay_8f2k1x9",
+  "status": "AUTHORIZED",
+  "amount": 4999,
+  "currency": "USD",
+  "created_at": "2025-07-21T14:03:11Z"
+}]]></ac:plain-text-body>
+</ac:structured-macro>
+
+<h3>Refunds</h3>
+<p>Refunds are allowed up to <strong>180 days</strong> after capture. Partial refunds are supported; the sum of all refunds cannot exceed the captured amount.</p>
+
+<h2>Payment statuses</h2>
+<table>
+  <tbody>
+    <tr><th>Status</th><th>Meaning</th></tr>
+    <tr><td>AUTHORIZED</td><td>Funds are reserved but not yet captured</td></tr>
+    <tr><td>CAPTURED</td><td>Funds have been captured</td></tr>
+    <tr><td>PENDING_REVIEW</td><td>The card network timed out; the payment is being reconciled</td></tr>
+    <tr><td>DECLINED</td><td>Declined by the issuer or by fraud scoring</td></tr>
+    <tr><td>REFUNDED</td><td>Fully refunded</td></tr>
+  </tbody>
+</table>
+
+<h2>Error codes</h2>
+<table>
+  <tbody>
+    <tr><th>HTTP</th><th>Code</th><th>Meaning</th></tr>
+    <tr><td>400</td><td>invalid_request</td><td>Malformed body or missing field</td></tr>
+    <tr><td>401</td><td>invalid_token</td><td>Token missing, invalid, or expired</td></tr>
+    <tr><td>409</td><td>idempotency_conflict</td><td>The same key was used with a different request body</td></tr>
+    <tr><td>422</td><td>amount_too_large</td><td>Amount exceeds the merchant limit</td></tr>
+    <tr><td>429</td><td>rate_limited</td><td>Rate limit exceeded</td></tr>
+    <tr><td>503</td><td>service_unavailable</td><td>Temporary failure; retry with the same idempotency key</td></tr>
+  </tbody>
+</table>
+
+<p>Migrating from PayGate v1? See the <ac:link><ri:page ri:content-title="Legacy PayGate v1 Migration Guide"/></ac:link>.</p>

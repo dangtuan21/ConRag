@@ -1,0 +1,51 @@
+<h1>Steering Committee Notes: 2025-08-12</h1>
+
+<p><strong>Date:</strong> <time datetime="2025-08-12"/> &nbsp; <strong>Facilitator:</strong> <ac:link><ri:user ri:account-id="712020:sofia-alvarez"/></ac:link></p>
+
+<h2>Attendees</h2>
+<ul>
+  <li><ac:link><ri:user ri:account-id="712020:rachel-kim"/></ac:link> (sponsor)</li>
+  <li><ac:link><ri:user ri:account-id="712020:linh-tran"/></ac:link> (project owner)</li>
+  <li><ac:link><ri:user ri:account-id="712020:marcus-webb"/></ac:link> (technical lead)</li>
+  <li><ac:link><ri:user ri:account-id="712020:daniel-okafor"/></ac:link> (on-call lead)</li>
+</ul>
+
+<h2>Agenda</h2>
+<ol>
+  <li>Load test results</li>
+  <li>Multi-region strategy</li>
+  <li>Scope of the first release</li>
+  <li>Budget</li>
+</ol>
+
+<h2>Discussion</h2>
+<h3>1. Load test results</h3>
+<p>The first load test reached 2x peak traffic with p99 latency of 620 ms, above the 400 ms target. The bottleneck was ledger writes. The team proposes batching ledger writes and adding an index, which needs about three weeks.</p>
+
+<h3>2. Multi-region strategy</h3>
+<p>Marcus compared active-active and active-passive. Active-active would add roughly USD 180,000 per year and introduce ledger consistency risk.</p>
+
+<h3>3. Scope of the first release</h3>
+<p>Apple Pay support requires an additional certification that will not be finished before October.</p>
+
+<h3>4. Budget</h3>
+<p>Spend is USD 640,000 of the USD 1.2 million budget. No change requested.</p>
+
+<h2>Decisions</h2>
+<ul>
+  <li><strong>D1:</strong> Keep the <strong>active-passive</strong> multi-region design.</li>
+  <li><strong>D2:</strong> <strong>Postpone Apple Pay and Google Pay to phase 2</strong> (target Q1 2026).</li>
+  <li><strong>D3:</strong> Extend load testing by two weeks. The go-live date will be re-baselined in the release plan.</li>
+  <li><strong>D4:</strong> Hire an external firm for the penetration test; budget stays unchanged.</li>
+</ul>
+
+<h2>Action items</h2>
+<table>
+  <tbody>
+    <tr><th>#</th><th>Action</th><th>Owner</th><th>Due</th></tr>
+    <tr><td>A1</td><td>Batch ledger writes and add the missing index</td><td>Marcus Webb</td><td>September 2, 2025</td></tr>
+    <tr><td>A2</td><td>Update the release plan with the new go-live date</td><td>Sofia Alvarez</td><td>September 3, 2025</td></tr>
+    <tr><td>A3</td><td>Request a higher test quota from the card network</td><td>Linh Tran</td><td>August 22, 2025</td></tr>
+    <tr><td>A4</td><td>Schedule the penetration test</td><td>Daniel Okafor</td><td>August 29, 2025</td></tr>
+  </tbody>
+</table>

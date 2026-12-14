@@ -1,0 +1,67 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api import create_app
+from app.generation.prompt import NOT_FOUND
+from app.models import UserContext
+
+
+@pytest.fixture
+def api(crawled):
+    with TestClient(create_app(crawled)) as client:
+        yield client
+
+
+def pages(hits):
+    return {h.chunk.page_id for h in hits}
+
+
+def test_conflicting_release_dates_both_retrieved(crawled):
+    hits = crawled.retriever.retrieve("When is the Phoenix go-live date?", "phoenix")
+    assert {"100001", "100004"} <= pages(hits)
+
+
+def test_project_scope_is_applied_in_search(crawled):
+    hits = crawled.retriever.retrieve("What is the data freshness target?", "atlas")
+    assert hits and pages(hits) == {"200001"}
+    phoenix_hits = crawled.retriever.retrieve("What is the data freshness target?", "phoenix")
+    assert "200001" not in pages(phoenix_hits)
+
+
+def test_restricted_pages_need_the_right_group(crawled):
+    question = "Which OAuth signing key rotation finding is open in the security review?"
+    assert "100009" not in pages(crawled.retriever.retrieve(question, "phoenix"))
+    assert "100009" not in pages(crawled.retriever.retrieve(question, "phoenix", UserContext("x", ["payments"])))
+    assert "100009" in pages(crawled.retriever.retrieve(question, "phoenix", UserContext("x", ["payments-leads"])))
+
+
+def test_ask_returns_cited_answer(api):
+    body = api.post("/ask", json={"question": "How long are refunds allowed after capture?",
+                                  "project_id": "phoenix", "stream": False}).json()
+    assert body["found"] and "180 days" in body["answer"]
+    assert any(c["page_id"] in ("100003", "100007") for c in body["citations"])
+    assert all(c["url"].startswith("https://acme.atlassian.net/wiki/spaces/PHX/pages/") for c in body["citations"])
+
+
+def test_unanswerable_question_is_not_answered(api):
+    body = api.post("/ask", json={"question": "What is on the cafeteria menu on Friday?", "stream": False}).json()
+    assert body == {"answer": NOT_FOUND, "found": False, "citations": []}
+
+
+@pytest.mark.parametrize("project_id", [None, "phoenix", "atlas"])
+def test_unknown_project_name_is_not_matched_by_generic_words(api, project_id):
+    body = api.post("/ask", json={"question": "Where is Falcon project?", "project_id": project_id,
+                                  "stream": False}).json()
+    assert body == {"answer": NOT_FOUND, "found": False, "citations": []}
+
+
+def test_ask_streams_server_sent_events(api):
+    resp = api.post("/ask", json={"question": "Which currencies are supported?", "project_id": "phoenix"})
+    assert resp.headers["content-type"].startswith("text/event-stream")
+    assert "event: token" in resp.text and "event: citations" in resp.text and resp.text.rstrip().endswith("{\"type\": \"done\"}")
+
+
+def test_webhook_endpoint_queues_known_events_only(api):
+    assert api.post("/ingest/events", json={"eventType": "page_updated", "page": {"id": "100007"}}).status_code == 202
+    assert api.post("/ingest/events", json={"eventType": "space_created"}).json() == {"ignored": True}
+    assert api.get("/projects").json()[0]["project_id"] == "phoenix"

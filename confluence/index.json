@@ -1,0 +1,172 @@
+{
+  "baseUrl": "https://acme.atlassian.net/wiki",
+  "users": [
+    { "accountId": "712020:rachel-kim", "displayName": "Rachel Kim", "email": "rachel.kim@acme.example.com", "groups": ["engineering-leads", "payments-leads"] },
+    { "accountId": "712020:linh-tran", "displayName": "Linh Tran", "email": "linh.tran@acme.example.com", "groups": ["payments", "payments-leads"] },
+    { "accountId": "712020:marcus-webb", "displayName": "Marcus Webb", "email": "marcus.webb@acme.example.com", "groups": ["payments", "payments-leads"] },
+    { "accountId": "712020:sofia-alvarez", "displayName": "Sofia Alvarez", "email": "sofia.alvarez@acme.example.com", "groups": ["pmo", "payments"] },
+    { "accountId": "712020:daniel-okafor", "displayName": "Daniel Okafor", "email": "daniel.okafor@acme.example.com", "groups": ["payments", "payments-leads"] },
+    { "accountId": "712020:priya-nair", "displayName": "Priya Nair", "email": "priya.nair@acme.example.com", "groups": ["data-platform"] },
+    { "accountId": "712020:tomas-berg", "displayName": "Tomas Berg", "email": "tomas.berg@acme.example.com", "groups": ["data-platform"] }
+  ],
+  "spaces": [
+    {
+      "id": "5001",
+      "key": "PHX",
+      "name": "Project Phoenix",
+      "projectId": "phoenix",
+      "teamId": "team-payments",
+      "permissions": { "read": { "groups": ["all-employees"] } }
+    },
+    {
+      "id": "5002",
+      "key": "ATL",
+      "name": "Project Atlas",
+      "projectId": "atlas",
+      "teamId": "team-data-platform",
+      "permissions": { "read": { "groups": ["all-employees"] } }
+    }
+  ],
+  "pages": [
+    {
+      "id": "100001",
+      "title": "Project Phoenix Overview",
+      "spaceKey": "PHX",
+      "parentId": null,
+      "status": "current",
+      "version": 4,
+      "authorId": "712020:linh-tran",
+      "createdAt": "2025-02-10T09:15:00Z",
+      "lastModified": "2025-07-02T16:40:00Z",
+      "labels": ["overview", "authoritative"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100001-project-phoenix-overview.xhtml"
+    },
+    {
+      "id": "100002",
+      "title": "Phoenix Architecture",
+      "spaceKey": "PHX",
+      "parentId": "100001",
+      "status": "current",
+      "version": 7,
+      "authorId": "712020:marcus-webb",
+      "createdAt": "2025-03-04T11:00:00Z",
+      "lastModified": "2025-08-20T13:25:00Z",
+      "labels": ["architecture", "authoritative"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100002-phoenix-architecture.xhtml"
+    },
+    {
+      "id": "100003",
+      "title": "Phoenix Payments API Reference",
+      "spaceKey": "PHX",
+      "parentId": "100001",
+      "status": "current",
+      "version": 9,
+      "authorId": "712020:marcus-webb",
+      "createdAt": "2025-04-15T10:30:00Z",
+      "lastModified": "2025-07-21T14:10:00Z",
+      "labels": ["api", "reference"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100003-phoenix-payments-api-reference.xhtml"
+    },
+    {
+      "id": "100004",
+      "title": "Phoenix Release Plan",
+      "spaceKey": "PHX",
+      "parentId": "100001",
+      "status": "current",
+      "version": 12,
+      "authorId": "712020:sofia-alvarez",
+      "createdAt": "2025-03-20T08:45:00Z",
+      "lastModified": "2025-09-03T17:05:00Z",
+      "labels": ["release", "schedule", "authoritative"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100004-phoenix-release-plan.xhtml"
+    },
+    {
+      "id": "100005",
+      "title": "Runbook: Payment Gateway Incident Response",
+      "spaceKey": "PHX",
+      "parentId": "100002",
+      "status": "current",
+      "version": 5,
+      "authorId": "712020:daniel-okafor",
+      "createdAt": "2025-05-12T15:20:00Z",
+      "lastModified": "2025-08-28T09:50:00Z",
+      "labels": ["runbook", "operations"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100005-runbook-payment-gateway-incident-response.xhtml"
+    },
+    {
+      "id": "100006",
+      "title": "Steering Committee Notes: 2025-08-12",
+      "spaceKey": "PHX",
+      "parentId": "100001",
+      "status": "current",
+      "version": 2,
+      "authorId": "712020:sofia-alvarez",
+      "createdAt": "2025-08-12T18:00:00Z",
+      "lastModified": "2025-08-13T08:30:00Z",
+      "labels": ["meeting-notes", "steering"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100006-steering-committee-notes-2025-08-12.xhtml"
+    },
+    {
+      "id": "100007",
+      "title": "Phoenix FAQ",
+      "spaceKey": "PHX",
+      "parentId": "100001",
+      "status": "current",
+      "version": 6,
+      "authorId": "712020:linh-tran",
+      "createdAt": "2025-06-25T12:00:00Z",
+      "lastModified": "2025-09-08T10:15:00Z",
+      "labels": ["faq"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100007-phoenix-faq.xhtml"
+    },
+    {
+      "id": "100008",
+      "title": "Legacy PayGate v1 Migration Guide",
+      "spaceKey": "PHX",
+      "parentId": "100003",
+      "status": "current",
+      "version": 3,
+      "authorId": "712020:linh-tran",
+      "createdAt": "2024-11-20T10:00:00Z",
+      "lastModified": "2024-11-20T10:00:00Z",
+      "labels": ["deprecated", "migration"],
+      "restrictions": null,
+      "bodyFile": "spaces/PHX/100008-legacy-paygate-v1-migration-guide.xhtml"
+    },
+    {
+      "id": "100009",
+      "title": "Phoenix Security Review",
+      "spaceKey": "PHX",
+      "parentId": "100001",
+      "status": "current",
+      "version": 3,
+      "authorId": "712020:marcus-webb",
+      "createdAt": "2025-08-25T14:00:00Z",
+      "lastModified": "2025-09-05T11:35:00Z",
+      "labels": ["security", "restricted"],
+      "restrictions": { "read": { "users": [], "groups": ["payments-leads"] } },
+      "bodyFile": "spaces/PHX/100009-phoenix-security-review.xhtml"
+    },
+    {
+      "id": "200001",
+      "title": "Project Atlas Overview",
+      "spaceKey": "ATL",
+      "parentId": null,
+      "status": "current",
+      "version": 5,
+      "authorId": "712020:priya-nair",
+      "createdAt": "2025-01-20T09:00:00Z",
+      "lastModified": "2025-09-01T15:45:00Z",
+      "labels": ["overview", "authoritative"],
+      "restrictions": null,
+      "bodyFile": "spaces/ATL/200001-project-atlas-overview.xhtml"
+    }
+  ]
+}

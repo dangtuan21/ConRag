@@ -1,0 +1,49 @@
+<h1>Phoenix Release Plan</h1>
+
+<ac:structured-macro ac:name="info" ac:schema-version="1">
+  <ac:rich-text-body>
+    <p><strong>Updated September 3, 2025.</strong> The go-live date moved from October 14 to <strong>October 21, 2025</strong> after load-test findings (see the steering meeting notes of August 12).</p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<h2>Milestones</h2>
+<table>
+  <tbody>
+    <tr><th>#</th><th>Milestone</th><th>Date</th><th>Status</th></tr>
+    <tr><td>M1</td><td>Design complete</td><td>June 6, 2025</td><td><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">Green</ac:parameter><ac:parameter ac:name="title">DONE</ac:parameter></ac:structured-macro></td></tr>
+    <tr><td>M2</td><td>Sandbox API available to merchants</td><td>July 18, 2025</td><td><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">Green</ac:parameter><ac:parameter ac:name="title">DONE</ac:parameter></ac:structured-macro></td></tr>
+    <tr><td>M3</td><td>Load test at 3x peak traffic passed</td><td>September 12, 2025</td><td><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">Yellow</ac:parameter><ac:parameter ac:name="title">AT RISK</ac:parameter></ac:structured-macro></td></tr>
+    <tr><td>M4</td><td>Pilot merchants live (5 merchants)</td><td>September 29, 2025</td><td><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">Grey</ac:parameter><ac:parameter ac:name="title">PLANNED</ac:parameter></ac:structured-macro></td></tr>
+    <tr><td>M5</td><td>General go-live (wave 1)</td><td>October 21, 2025</td><td><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">Grey</ac:parameter><ac:parameter ac:name="title">PLANNED</ac:parameter></ac:structured-macro></td></tr>
+    <tr><td>M6</td><td>Waves 2 and 3 complete; PayGate v1 shut down</td><td>December 15, 2025</td><td><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">Grey</ac:parameter><ac:parameter ac:name="title">PLANNED</ac:parameter></ac:structured-macro></td></tr>
+  </tbody>
+</table>
+
+<h2>Merchant migration waves</h2>
+<ul>
+  <li><strong>Wave 1 (October 21):</strong> the 5 pilot merchants plus merchants with fewer than 1,000 transactions per day.</li>
+  <li><strong>Wave 2 (November 11):</strong> mid-volume merchants.</li>
+  <li><strong>Wave 3 (December 2):</strong> the 12 highest-volume merchants, migrated with a dedicated cutover window between 02:00 and 04:00 UTC.</li>
+</ul>
+
+<h2>Go / no-go criteria</h2>
+<ol>
+  <li>The load test sustains 3x the observed peak (about 1,800 requests per second) with p99 latency under 400 ms.</li>
+  <li>No open Severity 1 or Severity 2 defects.</li>
+  <li>The external penetration test has no open high or critical findings.</li>
+  <li>The failover drill to us-west-2 completes within the 15 minute RTO.</li>
+  <li>On-call rotation staffed for the first four weeks after go-live.</li>
+</ol>
+
+<h2>Rollback plan</h2>
+<p>Until PayGate v1 is shut down on December 15, 2025, any migrated merchant can be routed back to PayGate v1 by changing its routing flag. The decision to roll back is made by the Technical lead and the On-call lead together.</p>
+
+<h2>Risks</h2>
+<table>
+  <tbody>
+    <tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+    <tr><td>Card network throttling during load tests</td><td>Delays M3</td><td>Agree a higher test quota with the network before September 5</td></tr>
+    <tr><td>Ledger reconciliation mismatches</td><td>Blocks wave 3</td><td>Run shadow reconciliation daily from M4</td></tr>
+    <tr><td>Key engineers unavailable during the holiday period</td><td>Slower incident response</td><td>Finish wave 3 before December 5</td></tr>
+  </tbody>
+</table>

@@ -1,0 +1,39 @@
+<h1>Phoenix Security Review</h1>
+
+<ac:structured-macro ac:name="info" ac:schema-version="1">
+  <ac:rich-text-body>
+    <p>Restricted to Payments leads. This page contains unresolved security findings.</p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<h2>Scope</h2>
+<p>The review covers the Phoenix Payments Platform against PCI DSS 4.0 requirements. Card data is tokenized at the edge, so only the api-gateway and the tokenization vault are in PCI scope. The review was performed by the internal Security team and an external penetration-test firm.</p>
+
+<h2>Summary of findings</h2>
+<table>
+  <tbody>
+    <tr><th>ID</th><th>Severity</th><th>Finding</th><th>Status</th><th>Owner</th></tr>
+    <tr><td>F-01</td><td>High</td><td>OAuth signing keys are rotated every 180 days; policy requires 90 days</td><td>Open</td><td>Marcus Webb</td></tr>
+    <tr><td>F-02</td><td>Medium</td><td>Webhook signatures do not include a timestamp, allowing replay of old events</td><td>In progress</td><td>Payments team</td></tr>
+    <tr><td>F-03</td><td>Medium</td><td>Kafka topics are not encrypted at rest in the standby region</td><td>Open</td><td>Platform team</td></tr>
+    <tr><td>F-04</td><td>Low</td><td>Verbose error messages in the sandbox reveal internal service names</td><td>Closed</td><td>Payments team</td></tr>
+  </tbody>
+</table>
+
+<h2>Release gate</h2>
+<p>All <strong>High</strong> findings must be closed before the general go-live. Medium findings need an approved remediation date.</p>
+
+<h2>Access controls</h2>
+<ul>
+  <li>Production database access requires just-in-time approval and expires after 4 hours.</li>
+  <li>Secrets are stored in the company vault; no secrets are kept in Helm values or Confluence.</li>
+  <li>Audit logs are retained for 13 months.</li>
+</ul>
+
+<h2>Next steps</h2>
+<ol>
+  <li>Shorten the OAuth key rotation to 90 days (F-01).</li>
+  <li>Add a signed timestamp to webhooks and reject events older than 5 minutes (F-02).</li>
+  <li>Enable encryption at rest for standby-region Kafka volumes (F-03).</li>
+  <li>Re-test all findings before the go/no-go meeting.</li>
+</ol>
