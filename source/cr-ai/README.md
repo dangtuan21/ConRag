@@ -41,6 +41,28 @@ trigger ──► job queue ──► fetch ──► Markdown ──► chunks 
 | 6. Diff and embed | Unchanged chunks are reused with no embedding call. New or changed chunks are embedded in a batch. Metadata-only changes (for example a restriction change) are saved with the old vector. Chunks that no longer exist are deleted. A deleted page, or one missing from a full crawl, is removed from the index. | `ingestion/pipeline.py` |
 | 7. Index | Chunks are upserted with the vector, the text for BM25 search, and the ACL metadata. | `index/` |
 
+Sequence view (one page event; a full crawl runs the same pipeline for every page in each mapped space):
+
+```
+Confluence    Webhook/Crawl     JobRunner       Pipeline                Embedder             OpenSearch
+    |               |               |               |             (Bedrock Titan prod,            |
+    |               |               |               |                 hash locally)               |
+    |--page event-->|               |               |                       |                     |
+    |               |--queue job--->|               |                       |                     |
+    |               |               |--run_job----->|                       |                     |
+    |<--get page: XHTML, labels, ACL----------------|                       |                     |
+    |               |               |               |-XHTML -> Markdown     |                     |
+    |               |               |               |-chunk 300-800 tokens  |                     |
+    |               |               |               |-add header, metadata, ACL                   |
+    |               |               |               |--read existing chunks---------------------->|
+    |               |               |               |<--ids, hashes, model id---------------------|
+    |               |               |               |-diff: reuse/meta-only/new                   |
+    |               |               |               |--new or changed------>|                     |
+    |               |               |               |<--vectors-------------|                     |
+    |               |               |               |--upsert + delete stale--------------------->|
+    |               |               |<--stats-------|                       |                     |
+```
+
 ### 2. Query flow (question to cited answer)
 
 ```
@@ -59,6 +81,32 @@ question ──► filter ──► embed ──► dense search ─┐
 | 6. Prompt | Numbered sources (title, updated date, header, text) plus rules: answer only from the sources, cite every sentence, say when the sources disagree, and treat source text as data. | `generation/prompt.py` |
 | 7. Generate | The LLM streams the answer. | `providers/llm.py` |
 | 8. Cite | `[n]` markers are mapped to the page URL and section anchor. `found` is true when the answer cites at least one source. The result is returned as server-sent events (`token`, `citations`, `done`) or as JSON. | `generation/answerer.py` |
+
+Sequence view. The same embedder must embed both chunks and questions, or the vectors will not match. The LLM only writes the answer, so it can be swapped (`LLM=openrouter` or `LLM=bedrock`) without re-ingesting.
+
+```
+ User        cr-ai API       Embedder          OpenSearch         Reranker             LLM             Question Queue
+   |             |           (Titan /               |                 |            (OpenRouter          (cr-backend,
+   |             |             hash)                |                 |            or Bedrock)            planned)
+   |--question-->|               |                  |                 |                 |                     |
+   | +project    |               |                  |                 |                 |                     |
+   | +user       |               |                  |                 |                 |                     |
+   |             |--embed q----->|                  |                 |                 |                     |
+   |             |<--vector------|                  |                 |                 |                     |
+   |             |--kNN + BM25 search-------------->|                 |                 |                     |
+   |             |  (project + ACL filter in query) |                 |                 |                     |
+   |             |<--top 50+50, RRF-----------------|                 |                 |                     |
+   |             |--candidates--------------------------------------->|                 |                     |
+   |             |<--top 6 above min score----------------------------|                 |                     |
+   |             |--prompt + numbered sources------------------------------------------>|                     |
+   |             |<--streamed answer with [n] markers-----------------------------------|                     |
+   |<--answer----|               |                  |                 |                 |                     |
+   | +cites      |               |                  |                 |                 |                     |
+   |             |--if "I don't know" (found=false): route to owning team------------------------------------>|
+   |             |               |  team answers -> approved -> knowledge base -> re-ingest                   |
+```
+
+If nothing passes the rerank threshold, cr-ai returns "I couldn't find this in the documentation." without calling the LLM. Routing to the Question Queue is done by cr-backend and is not built yet (a later phase).
 
 Each model and store can be swapped by configuration. Local stand-ins (hash embedder, term-overlap reranker, extractive LLM, in-memory index) run with no cloud access. The production choices are Amazon Bedrock (Titan Embeddings V2, Cohere Rerank, Claude) and OpenSearch.
 
