@@ -31,6 +31,7 @@ class IndexedChunk:
     meta_hash: str
     embedding_model: str
     embedding: Optional[list[float]] = None
+    ancestor_ids: list[str] = field(default_factory=list)  # root first; finds descendants to re-check
 
     def to_doc(self, with_embedding: bool = True) -> dict:
         doc = asdict(self)

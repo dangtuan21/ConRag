@@ -22,6 +22,8 @@ class IndexStore(Protocol):
 
     def list_page_ids(self, space_key: str) -> set[str]: ...
 
+    def list_descendant_ids(self, page_id: str) -> set[str]: ...
+
     def count(self) -> int: ...
 
     def vector_search(self, vector: list[float], k: int, filt: SearchFilter) -> list[Hit]: ...
@@ -68,6 +70,10 @@ class InMemoryStore:
     def list_page_ids(self, space_key: str) -> set[str]:
         with self._lock:
             return {c.page_id for c in self._chunks.values() if c.space_key == space_key}
+
+    def list_descendant_ids(self, page_id: str) -> set[str]:
+        with self._lock:
+            return {c.page_id for c in self._chunks.values() if page_id in c.ancestor_ids}
 
     def count(self) -> int:
         return len(self._chunks)

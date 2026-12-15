@@ -34,6 +34,7 @@ class ConfluenceClient:
             self._headers = {"Authorization": f"Bearer {token}"}
         self._web_base: Optional[str] = None
         self._user_names: dict[str, str] = {}
+        self._group_names: dict[str, Optional[str]] = {}
 
     def _get(self, path: str, params=None) -> dict:
         for attempt in range(self.max_retries + 1):
@@ -84,19 +85,44 @@ class ConfluenceClient:
             params["include-labels"] = "true"
         return self._get(f"/wiki/api/v2/pages/{page_id}", params)
 
+    def iter_descendant_ids(self, page_id: str) -> Iterator[str]:
+        """Page ids under a page, up to 5 levels deep (the v2 API's maximum depth per call)."""
+        for item in self._paginate(f"/wiki/api/v2/pages/{page_id}/descendants", {"limit": 250, "depth": 5}):
+            if item.get("type", "page") == "page":
+                yield item["id"]
+
     def get_space_read_acl(self, space_id: str) -> dict:
+        """Space read permission as group NAMES and user account ids.
+
+        The v2 API names groups by id, while page restrictions and the callers of cr-ai use group
+        names, so ids are resolved to names here. A group that can't be resolved is left out
+        (fail closed) instead of being stored as an id that no user would ever match.
+        """
         groups, users = [], []
         for perm in self._paginate(f"/wiki/api/v2/spaces/{space_id}/permissions", {"limit": 250}):
             if perm["operation"]["key"] != "read":
                 continue
             principal = perm["principal"]
-            (groups if principal["type"] == "group" else users).append(principal["id"])
+            if principal["type"] == "group":
+                name = self.get_group_name(principal["id"])
+                if name:
+                    groups.append(name)
+            else:
+                users.append(principal["id"])
         return {"groups": groups, "users": users}
+
+    def get_group_name(self, group_id: str) -> Optional[str]:
+        if group_id not in self._group_names:
+            try:
+                self._group_names[group_id] = self._get("/wiki/rest/api/group/by-id", {"id": group_id})["name"]
+            except NotFound:
+                self._group_names[group_id] = None
+        return self._group_names[group_id]
 
     def get_page_read_restrictions(self, page_id: str) -> dict:
         data = self._get(f"/wiki/rest/api/content/{page_id}/restriction/byOperation")
         block = data.get("read", {}).get("restrictions", {})
-        return {
+        return {  # v1 restrictions give each group's name and id; the ACL uses names (see get_space_read_acl)
             "groups": [g["name"] for g in block.get("group", {}).get("results", [])],
             "users": [u["accountId"] for u in block.get("user", {}).get("results", [])],
         }

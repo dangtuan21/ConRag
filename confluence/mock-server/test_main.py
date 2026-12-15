@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from main import app
+from main import app, group_id
 
 AUTH = {"Authorization": "Bearer test"}
 PHX = "5001"
@@ -80,3 +80,26 @@ def test_browser_view_renders_page_without_token(client):
     assert "@Daniel Okafor" in resp.text
     assert "ac:" not in resp.text
     assert client.get("/wiki/spaces/PHX/pages/999999").status_code == 404
+
+
+def test_group_ids_differ_from_names_and_resolve_by_id(client):
+    group = get(client, "/wiki/rest/api/group").json()["results"][0]
+    assert group["id"] != group["name"]
+    assert get(client, "/wiki/rest/api/group/by-id", id=group["id"]).json()["name"] == group["name"]
+    assert get(client, "/wiki/rest/api/group/by-id", id="nope").status_code == 404
+    perms = get(client, f"/wiki/api/v2/spaces/{PHX}/permissions").json()["results"]
+    assert {p["principal"]["id"] for p in perms} == {group_id("all-employees")}
+
+
+def test_move_carries_subtree_and_fires_one_event(client):
+    assert client.post("/sim/pages/100002/move", json={"spaceKey": "ARC"}).status_code == 200
+    archived = [p["id"] for p in get(client, "/wiki/api/v2/spaces/5003/pages", limit=50).json()["results"]]
+    assert set(archived) == {"100002", "100005", "100010", "100011", "100012"}
+    assert [e["eventType"] for e in client.get("/sim/events").json()] == ["page_moved"]
+    assert client.post("/sim/pages/100001/move", json={"parentId": "100002"}).status_code == 400
+
+
+def test_descendants_lists_the_whole_subtree(client):
+    items = get(client, "/wiki/api/v2/pages/100001/descendants", limit=100).json()["results"]
+    assert "100013" in {i["id"] for i in items}  # grandchild via 100004
+    assert {i["depth"] for i in items} == {1, 2}

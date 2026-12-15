@@ -44,6 +44,7 @@ def index_mapping(dimension: int) -> dict:
         "mappings": {"properties": {
             "chunk_id": keyword, "page_id": keyword, "space_key": keyword, "project_id": keyword,
             "team_id": keyword, "labels": keyword, "acl_groups": keyword, "acl_users": keyword,
+            "ancestor_ids": keyword,
             "content_hash": keyword, "meta_hash": keyword, "embedding_model": keyword,
             "title": {"type": "text"}, "header": {"type": "text"}, "text": {"type": "text"},
             "embedding": {"type": "knn_vector", "dimension": dimension,
@@ -65,6 +66,8 @@ class OpenSearchStore:
     def ensure_index(self, dimension: int) -> None:
         if not self.client.indices.exists(index=self.index):
             self.client.indices.create(index=self.index, body=index_mapping(dimension))
+        else:  # indexes created before ancestor_ids existed: add the field so term queries match exactly
+            self.client.indices.put_mapping(index=self.index, body={"properties": {"ancestor_ids": {"type": "keyword"}}})
 
     def upsert(self, chunks: list[IndexedChunk]) -> None:
         if not chunks:
@@ -91,6 +94,12 @@ class OpenSearchStore:
 
     def list_page_ids(self, space_key: str) -> set[str]:
         body = {"size": 0, "query": {"term": {"space_key": space_key}},
+                "aggs": {"pages": {"terms": {"field": "page_id", "size": 100000}}}}
+        resp = self.client.search(index=self.index, body=body)
+        return {b["key"] for b in resp["aggregations"]["pages"]["buckets"]}
+
+    def list_descendant_ids(self, page_id: str) -> set[str]:
+        body = {"size": 0, "query": {"term": {"ancestor_ids": page_id}},
                 "aggs": {"pages": {"terms": {"field": "page_id", "size": 100000}}}}
         resp = self.client.search(index=self.index, body=body)
         return {b["key"] for b in resp["aggregations"]["pages"]["buckets"]}

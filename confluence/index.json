@@ -91,6 +91,18 @@
           ]
         }
       }
+    },
+    {
+      "id": "5003",
+      "key": "ARC",
+      "name": "Archive",
+      "permissions": {
+        "read": {
+          "groups": [
+            "all-employees"
+          ]
+        }
+      }
     }
   ],
   "pages": [

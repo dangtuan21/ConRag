@@ -63,3 +63,85 @@ def test_new_page_event_is_indexed(crawled, mock_http):
                                        "body": "<h1>Postmortem</h1><p>Ledger lag caused the incident.</p>"})
     result = apply_last_event(crawled, mock_http)
     assert result["pages"] == 1 and any("Ledger lag" in c.text for c in crawled.store._chunks.values())
+
+
+def test_child_of_restricted_page_inherits_its_restriction(crawled, mock_http):
+    mock_http.post("/sim/pages", json={"title": "Pen-test Findings", "spaceKey": "PHX", "parentId": "100009",
+                                       "body": "<h1>Pen-test Findings</h1><p>Token replay is possible.</p>"})
+    apply_last_event(crawled, mock_http)
+    child = next(c for c in crawled.store._chunks.values() if "Token replay" in c.text)
+    assert child.acl_groups == ["payments-leads"] and child.ancestor_ids == ["100001", "100009"]
+    # A full crawl resolves the same ACL.
+    crawled.pipeline.crawl()
+    assert all(c.acl_groups == ["payments-leads"] for c in chunks_of(crawled, child.page_id))
+
+
+def test_restricting_a_parent_cascades_to_indexed_descendants(crawled, mock_http):
+    mock_http.post("/sim/pages/100002/restrictions", json={"groups": ["engineering-leads"]})
+    result = apply_last_event(crawled, mock_http)
+    assert result["chunks_embedded"] == 0
+    for page_id in ("100002", "100005", "100010", "100011", "100012"):
+        assert all(c.acl_groups == ["engineering-leads"] for c in chunks_of(crawled, page_id)), page_id
+    # Siblings outside that subtree keep the space ACL.
+    assert all(c.acl_groups == ["all-employees"] for c in chunks_of(crawled, "100003"))
+
+    mock_http.post("/sim/pages/100002/restrictions", json={})
+    apply_last_event(crawled, mock_http)
+    assert all(c.acl_groups == ["all-employees"] for c in chunks_of(crawled, "100005"))
+
+
+def test_nested_restrictions_are_intersected(crawled, mock_http):
+    mock_http.post("/sim/pages", json={"title": "Leads Only Subpage", "spaceKey": "PHX", "parentId": "100009",
+                                       "body": "<h1>Leads Only Subpage</h1><p>Nested secret.</p>"})
+    apply_last_event(crawled, mock_http)
+    child_id = next(c.page_id for c in crawled.store._chunks.values() if "Nested secret" in c.text)
+    # Parent allows payments-leads, child allows payments-leads or engineering-leads: only payments-leads passes both.
+    mock_http.post(f"/sim/pages/{child_id}/restrictions", json={"groups": ["payments-leads", "engineering-leads"]})
+    apply_last_event(crawled, mock_http)
+    assert all(c.acl_groups == ["payments-leads"] for c in chunks_of(crawled, child_id))
+
+
+def test_restricted_child_is_not_retrieved_for_other_users(crawled, mock_http):
+    from app.models import SearchFilter
+    mock_http.post("/sim/pages", json={"title": "Pen-test Findings", "spaceKey": "PHX", "parentId": "100009",
+                                       "body": "<h1>Pen-test Findings</h1><p>Token replay is possible.</p>"})
+    apply_last_event(crawled, mock_http)
+    outsider = SearchFilter(acl_groups=["all-employees", "payments"], acl_user="712020:sofia-alvarez")
+    lead = SearchFilter(acl_groups=["all-employees", "payments-leads"])
+    assert not any("Token replay" in h.chunk.text for h in crawled.store.keyword_search("token replay", 20, outsider))
+    assert any("Token replay" in h.chunk.text for h in crawled.store.keyword_search("token replay", 20, lead))
+
+
+def test_group_ids_are_resolved_to_names_in_the_acl(services, mock_http):
+    client = services.pipeline.client
+    space = client.list_spaces(["PHX"])[0]
+    perm = next(client._paginate(f"/wiki/api/v2/spaces/{space['id']}/permissions"))
+    assert perm["principal"]["id"] != "all-employees"  # the mock uses distinct ids, like real Confluence
+    assert client.get_space_read_acl(space["id"]) == {"groups": ["all-employees"], "users": []}
+    assert client.get_page_read_restrictions("100009")["groups"] == ["payments-leads"]
+    assert client.get_group_name("no-such-group") is None
+
+
+def test_move_to_unmapped_space_removes_page_and_its_subtree(crawled, mock_http):
+    # 100002 Architecture has children 100005, 100010, 100011, 100012.
+    subtree = ["100002", "100005", "100010", "100011", "100012"]
+    assert all(chunks_of(crawled, pid) for pid in subtree)
+    assert mock_http.post("/sim/pages/100002/move", json={"spaceKey": "ARC"}).status_code == 200
+    result = apply_last_event(crawled, mock_http)
+    assert result["pages_deleted"] == len(subtree)
+    assert all(chunks_of(crawled, pid) == [] for pid in subtree)
+    assert chunks_of(crawled, "100003")  # siblings untouched
+    # A later crawl doesn't bring them back, and moving back in re-indexes them.
+    crawled.pipeline.crawl()
+    assert all(chunks_of(crawled, pid) == [] for pid in subtree)
+    mock_http.post("/sim/pages/100002/move", json={"spaceKey": "PHX", "parentId": "100001"})
+    apply_last_event(crawled, mock_http)
+    assert all(chunks_of(crawled, pid) for pid in subtree)
+
+
+def test_move_between_mapped_spaces_updates_project_and_breadcrumb(crawled, mock_http):
+    mock_http.post("/sim/pages/100007/move", json={"spaceKey": "ATL", "parentId": "200001"})
+    apply_last_event(crawled, mock_http)
+    chunks = chunks_of(crawled, "100007")
+    assert chunks and all(c.project_id == "atlas" and c.ancestor_ids == ["200001"] for c in chunks)
+    assert crawled.pipeline.crawl()["pages_deleted"] == 0

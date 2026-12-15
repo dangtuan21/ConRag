@@ -12,6 +12,7 @@ import html
 import json
 import os
 import re
+import uuid
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
@@ -188,8 +189,20 @@ def user_json(user: dict) -> dict:
     }
 
 
+GROUP_NAMESPACE = uuid.UUID("6f1c2a52-6c0e-4a8e-9a43-3c5d1f0b9e21")
+
+
+def group_id(name: str) -> str:
+    """Stable id for a group. Like real Confluence it differs from the name, which can be renamed."""
+    return str(uuid.uuid5(GROUP_NAMESPACE, name))
+
+
+def all_group_names() -> list:
+    return sorted({g for u in store.users.values() for g in u["groups"]} | {"all-employees"})
+
+
 def group_json(name: str) -> dict:
-    return {"type": "group", "name": name, "id": name}
+    return {"type": "group", "name": name, "id": group_id(name)}
 
 
 # ---- Browser view of a page (the target of ConRAG citation links) ----
@@ -315,6 +328,23 @@ def get_page(page_id: str, request: Request):
     return page_json(store.get_page(page_id), request.query_params.get("body-format"), include_labels)
 
 
+@app.get("/wiki/api/v2/pages/{page_id}/descendants")
+def get_page_descendants(page_id: str, request: Request, limit: int = Query(25, ge=1, le=250),
+                         depth: int = Query(5, ge=1, le=5), cursor: Optional[str] = None):
+    store.get_page(page_id)
+    items, frontier = [], [(page_id, 0)]
+    while frontier:
+        parent, level = frontier.pop(0)
+        if level >= depth:
+            continue
+        for p in store.live_pages():
+            if p["parentId"] == parent:
+                items.append({"id": p["id"], "status": p["status"], "title": p["title"], "type": "page",
+                              "parentId": parent, "depth": level + 1})
+                frontier.append((p["id"], level + 1))
+    return paginate(request, items, limit, cursor)
+
+
 @app.get("/wiki/api/v2/pages/{page_id}/labels")
 def get_page_labels(page_id: str, request: Request, limit: int = Query(25, ge=1, le=250),
                     cursor: Optional[str] = None):
@@ -328,7 +358,7 @@ def get_space_permissions(space_id: str, request: Request, limit: int = Query(25
     if not space:
         raise not_found()
     items = [
-        {"id": f"{space_id}-{op}-{group}", "principal": {"type": "group", "id": group},
+        {"id": f"{space_id}-{op}-{group}", "principal": {"type": "group", "id": group_id(group)},
          "operation": {"key": op, "targetType": "space"}}
         for op, rule in space["permissions"].items() for group in rule["groups"]
     ]
@@ -366,8 +396,15 @@ def get_user(accountId: str):
 
 @app.get("/wiki/rest/api/group")
 def list_groups(request: Request, limit: int = Query(25, ge=1, le=250), cursor: Optional[str] = None):
-    names = sorted({g for u in store.users.values() for g in u["groups"]} | {"all-employees"})
-    return paginate(request, [group_json(n) for n in names], limit, cursor)
+    return paginate(request, [group_json(n) for n in all_group_names()], limit, cursor)
+
+
+@app.get("/wiki/rest/api/group/by-id")
+def get_group_by_id(id: str):
+    name = next((n for n in all_group_names() if group_id(n) == id), None)
+    if not name:
+        raise not_found()
+    return group_json(name)
 
 
 @app.get("/wiki/rest/api/group/{name}/membership")
@@ -392,6 +429,11 @@ class EditPage(BaseModel):
     title: Optional[str] = None
     body: Optional[str] = None
     authorId: Optional[str] = None
+
+
+class MovePage(BaseModel):
+    spaceKey: Optional[str] = None
+    parentId: Optional[str] = None
 
 
 class Restrictions(BaseModel):
@@ -493,6 +535,36 @@ def sim_delete_page(page_id: str, tasks: BackgroundTasks):
     page["lastModified"] = now_iso()
     record_event("page_removed", page, tasks)
     return {"id": page_id, "status": "deleted"}
+
+
+@app.post("/sim/pages/{page_id}/move")
+def sim_move_page(page_id: str, data: MovePage, tasks: BackgroundTasks):
+    """Moves a page (and, like Confluence, its whole subtree) under a new parent and/or to another space.
+    Fires one page_moved event, for the moved page only."""
+    page = store.get_page(page_id)
+    space_key = data.spaceKey or page["spaceKey"]
+    if not any(s["key"] == space_key for s in store.spaces.values()):
+        raise HTTPException(400, detail=f"unknown space {space_key}")
+    if data.parentId:
+        parent = store.get_page(data.parentId)
+        if parent["spaceKey"] != space_key:
+            raise HTTPException(400, detail="parent is in another space")
+        node = parent
+        while node:
+            if node["id"] == page_id:
+                raise HTTPException(400, detail="cannot move a page under itself")
+            node = store.pages.get(node["parentId"]) if node["parentId"] else None
+    page["parentId"] = data.parentId
+    subtree, frontier = [page], [page_id]
+    while frontier:
+        children = [p for p in store.pages.values() if p["parentId"] in frontier]
+        subtree += children
+        frontier = [p["id"] for p in children]
+    for p in subtree:
+        p["spaceKey"] = space_key
+    page["lastModified"] = now_iso()
+    record_event("page_moved", page, tasks)
+    return page_json(page)
 
 
 @app.post("/sim/pages/{page_id}/restrictions")
