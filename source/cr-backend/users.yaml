@@ -14,3 +14,9 @@ users:
     name: Rachel Kim
     account_id: "712020:rachel-kim"
     groups: [engineering-leads, payments-leads]
+  - email: test1@mail.com
+    name: Test One
+    groups: [payments]
+  - email: test2@mail.com
+    name: Test Two
+    groups: [data-platform]
