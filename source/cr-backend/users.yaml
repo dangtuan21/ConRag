@@ -1,0 +1,16 @@
+# Phase 1 allow-list: only these people can sign in to ConRAG (SSO replaces this in Phase 2).
+# account_id is the Confluence account id; with groups it decides which pages a user can see.
+# These are the demo users from the mock Confluence (confluence/index.json). Add real users the same way.
+users:
+  - email: sofia.alvarez@acme.example.com
+    name: Sofia Alvarez
+    account_id: "712020:sofia-alvarez"
+    groups: [pmo, payments]
+  - email: priya.nair@acme.example.com
+    name: Priya Nair
+    account_id: "712020:priya-nair"
+    groups: [data-platform]
+  - email: rachel.kim@acme.example.com
+    name: Rachel Kim
+    account_id: "712020:rachel-kim"
+    groups: [engineering-leads, payments-leads]

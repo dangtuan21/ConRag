@@ -8,8 +8,10 @@ and injects faults. State is in memory only; the data files are never modified.
 import asyncio
 import base64
 import binascii
+import html
 import json
 import os
+import re
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +20,7 @@ from urllib.parse import quote_plus, urlencode
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 DATA_DIR = Path(os.environ.get("CONFLUENCE_DATA_DIR", Path(__file__).resolve().parent.parent))
@@ -98,7 +100,8 @@ def authorized(request: Request) -> bool:
 @app.middleware("http")
 async def auth_and_faults(request: Request, call_next):
     path = request.url.path
-    if not path.startswith("/wiki"):
+    if not path.startswith("/wiki") or path.startswith("/wiki/spaces/"):
+        # /wiki/spaces/... is the browser view of a page (what citation links open): no API token.
         return await call_next(request)
     if not authorized(request):
         return JSONResponse({"statusCode": 401, "message": "Unauthorized"}, status_code=401)
@@ -187,6 +190,95 @@ def user_json(user: dict) -> dict:
 
 def group_json(name: str) -> dict:
     return {"type": "group", "name": name, "id": name}
+
+
+# ---- Browser view of a page (the target of ConRAG citation links) ----
+
+MACRO_RE = re.compile(r'<ac:structured-macro ac:name="(\w+)"[^>]*>(.*?)</ac:structured-macro>', re.S)
+PARAM_RE = re.compile(r'<ac:parameter ac:name="(\w+)">(.*?)</ac:parameter>', re.S)
+HEADING_RE = re.compile(r"<h([1-3])>(.*?)</h\1>", re.S)
+VIEW_CSS = """
+body{font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#172b4d;margin:0;background:#fff}
+header{background:#0747a6;color:#fff;padding:10px 24px;font-weight:600}
+main{max-width:860px;margin:0 auto;padding:24px}
+.crumbs{color:#6b778c;font-size:13px}.meta{color:#6b778c;font-size:13px;margin-bottom:16px}
+pre{background:#f4f5f7;padding:12px;overflow:auto;border-radius:4px}
+table{border-collapse:collapse}td,th{border:1px solid #dfe1e6;padding:6px 10px}
+.status{font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:#dfe1e6}
+.panel{border-left:4px solid #0065ff;background:#deebff;padding:8px 14px;margin:12px 0}
+.panel.warning{border-color:#ff8b00;background:#fffae6}.panel.note{border-color:#6554c0;background:#eae6ff}
+:target{background:#fff0b3}
+"""
+
+
+def view_url(page: dict) -> str:
+    return f"/wiki/spaces/{page['spaceKey']}/pages/{page['id']}/{quote_plus(page['title'])}"
+
+
+def heading_anchor(title: str, heading: str) -> str:
+    """Same anchor format as the ingester (Confluence style: Title-Heading without spaces)."""
+    return re.sub(r"[^\w-]", "", f"{title.replace(' ', '')}-{heading.replace(' ', '')}")
+
+
+def storage_to_html(page: dict) -> str:
+    """Best-effort rendering of storage-format XHTML for a browser. Not a full Confluence renderer."""
+    def macro(m: re.Match) -> str:
+        name, inner = m.group(1), m.group(2)
+        params = dict(PARAM_RE.findall(inner))
+        if name == "code":
+            code = re.search(r"<!\[CDATA\[(.*?)\]\]>", inner, re.S)
+            return f"<pre><code>{html.escape(code.group(1) if code else '')}</code></pre>"
+        if name == "status":
+            return f'<span class="status">{params.get("title", "")}</span>'
+        if name in ("info", "warning", "note", "tip"):
+            body = re.search(r"<ac:rich-text-body>(.*?)</ac:rich-text-body>", inner, re.S)
+            return f'<div class="panel {name}">{body.group(1) if body else ""}</div>'
+        return ""  # toc and anything else
+
+    def user_link(m: re.Match) -> str:
+        user = store.users.get(m.group(1))
+        return f"@{html.escape(user['displayName'])}" if user else "@unknown"
+
+    def page_link(m: re.Match) -> str:
+        title = html.unescape(m.group(1))
+        target = next((p for p in store.live_pages() if p["title"] == title), None)
+        return f'<a href="{view_url(target)}">{html.escape(title)}</a>' if target else html.escape(title)
+
+    def heading(m: re.Match) -> str:
+        text = html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip()
+        return f'<h{m.group(1)} id="{heading_anchor(page["title"], text)}">{m.group(2)}</h{m.group(1)}>'
+
+    body = MACRO_RE.sub(macro, page["body"])
+    body = re.sub(r'<ac:link>\s*<ri:user ri:account-id="([^"]+)"\s*/>\s*</ac:link>', user_link, body)
+    body = re.sub(r'<ac:link>\s*<ri:page ri:content-title="([^"]+)"\s*/>.*?</ac:link>', page_link, body, flags=re.S)
+    body = re.sub(r"</?(ac|ri):[^>]*>", "", body)
+    return HEADING_RE.sub(heading, body)
+
+
+@app.get("/wiki/spaces/{space_key}/pages/{page_id}", response_class=HTMLResponse)
+@app.get("/wiki/spaces/{space_key}/pages/{page_id}/{slug}", response_class=HTMLResponse)
+def view_page(space_key: str, page_id: str, slug: str = ""):
+    page = store.pages.get(page_id)
+    if not page or page["status"] != "current" or page["spaceKey"] != space_key:
+        return HTMLResponse("<h1>Page not found</h1><p>It may have been deleted or moved.</p>", status_code=404)
+    space = store.space_by_key(space_key)
+    crumbs, parent = [], page["parentId"]
+    while parent and parent in store.pages:
+        crumbs.insert(0, store.pages[parent])
+        parent = store.pages[parent]["parentId"]
+    trail = " / ".join([html.escape(space["name"])] +
+                       [f'<a href="{view_url(p)}">{html.escape(p["title"])}</a>' for p in crumbs])
+    author = store.users.get(page["authorId"], {}).get("displayName", "unknown")
+    body = storage_to_html(page)
+    # Pages often repeat their title as a leading <h1>: show it once, as the page heading (keeps its anchor).
+    lead = re.match(r"\s*(<h1[^>]*>.*?</h1>)", body, re.S)
+    title = lead.group(1) if lead else f"<h1>{html.escape(page['title'])}</h1>"
+    body = body[lead.end():] if lead else body
+    return f"""<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(page['title'])}</title>
+<style>{VIEW_CSS}</style></head><body><header>Confluence (mock)</header><main>
+<div class="crumbs">{trail}</div>{title}
+<div class="meta">By {html.escape(author)} · version {page['version']} · updated {page['lastModified']}</div>
+{body}</main></body></html>"""
 
 
 # ---- Confluence API v2 ----

@@ -70,3 +70,13 @@ def test_fault_injection_expires(client):
     first = get(client, "/wiki/api/v2/spaces")
     assert first.status_code == 429 and first.headers["Retry-After"] == "1"
     assert get(client, "/wiki/api/v2/spaces").status_code == 200
+
+
+def test_browser_view_renders_page_without_token(client):
+    resp = client.get("/wiki/spaces/PHX/pages/100007/Phoenix+FAQ")
+    assert resp.status_code == 200
+    assert resp.text.count("Phoenix FAQ</h1>") == 1
+    assert 'id="PhoenixFAQ-HowdoIgetsandboxaccess"' in resp.text
+    assert "@Daniel Okafor" in resp.text
+    assert "ac:" not in resp.text
+    assert client.get("/wiki/spaces/PHX/pages/999999").status_code == 404
