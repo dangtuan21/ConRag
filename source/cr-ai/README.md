@@ -129,6 +129,8 @@ Each model and store can be swapped by configuration. Local stand-ins (hash embe
 
 Uses local stand-ins for the embedder, reranker and LLM, and an in-memory index.
 
+With `STORE=opensearch` and a localhost `OPENSEARCH_URL`, `start.sh` also starts Docker Desktop if needed, runs OpenSearch from `docker-compose.yml` and waits until it is ready. Variables set on the command line override `.env`.
+
 ```bash
 ../../confluence/mock-server/start.sh   # terminal 1: fake Confluence on :8090
 ./start.sh                              # terminal 2: this service on :8000
