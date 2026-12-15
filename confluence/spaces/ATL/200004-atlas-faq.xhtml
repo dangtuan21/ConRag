@@ -1,0 +1,21 @@
+<h1>Atlas FAQ</h1>
+
+<p>If your question is not answered here, ask in <code>#atlas-help</code>.</p>
+
+<h3>How do I get access to a dataset?</h3>
+<p>Open the dataset in the data catalog and click <strong>Request access</strong>. The dataset owner approves requests within 2 business days. Datasets marked PII also need approval from the Data Protection team.</p>
+
+<h3>How long is data kept?</h3>
+<p>Raw event tables keep 13 months of data. Aggregated tables are kept indefinitely.</p>
+
+<h3>How do I add a new data source?</h3>
+<p>Fill in the source intake form linked from <code>#atlas-help</code>. The producing team must register an Avro schema first. Onboarding usually takes 4 to 6 weeks.</p>
+
+<h3>How do I connect to Trino?</h3>
+<p>Use the JDBC URL <code>jdbc:trino://trino.atlas.example.com:443</code> with your company SSO. Queries are cancelled after 30 minutes.</p>
+
+<h3>Can Atlas serve real-time dashboards with sub-second latency?</h3>
+<p>No. Atlas targets 5 minute freshness. For sub-second use cases, consume the Kafka topic directly.</p>
+
+<h3>Is there a cost for using Atlas?</h3>
+<p>Not for teams today. Chargeback by query volume is being considered for 2026.</p>

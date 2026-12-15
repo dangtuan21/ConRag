@@ -1,0 +1,29 @@
+<h1>Runbook: Merchant Cutover to Phoenix</h1>
+
+<p>This runbook moves one merchant from PayGate v1 to Phoenix. It is used for every migration wave in the <ac:link><ri:page ri:content-title="Phoenix Release Plan"/></ac:link>.</p>
+
+<h2>Routing flag</h2>
+<p>Each merchant has a routing flag <code>merchant_routing.target</code> in the config service. Values are <code>paygate_v1</code> or <code>phoenix</code>. Changing the flag takes effect within 60 seconds and needs no deployment.</p>
+
+<h2>Timeline for one merchant</h2>
+<table>
+  <tbody>
+    <tr><th>When</th><th>Step</th><th>Owner</th></tr>
+    <tr><td>T-7 days</td><td>Email the merchant the cutover date and confirm their webhook endpoint accepts the Phoenix signature</td><td>Program manager</td></tr>
+    <tr><td>T-2 days</td><td>Merchant passes 20 sandbox test transactions, including one refund</td><td>Merchant, Payments team</td></tr>
+    <tr><td>T-1 day</td><td>Change freeze on both PayGate v1 and Phoenix for that merchant</td><td>Technical lead</td></tr>
+    <tr><td>T-0</td><td>Set <code>merchant_routing.target=phoenix</code>, then watch the merchant dashboard for 2 hours</td><td>On-call engineer</td></tr>
+    <tr><td>T+1 day</td><td>Check the merchant in the daily reconciliation report</td><td>On-call engineer</td></tr>
+  </tbody>
+</table>
+
+<h2>Cutover window</h2>
+<p>Normal merchants are switched during business hours. The 12 wave 3 merchants are switched only between <strong>02:00 and 04:00 UTC</strong>.</p>
+
+<h2>Rollback</h2>
+<ol>
+  <li>Rollback is triggered if the merchant's error rate is above 2% for 10 minutes, or if the merchant asks for it.</li>
+  <li>The Technical lead and the On-call lead decide together.</li>
+  <li>Set <code>merchant_routing.target=paygate_v1</code>. Payments already authorized on Phoenix stay on Phoenix and are captured there.</li>
+  <li>Post the rollback in <code>#phoenix-incidents</code> and open a follow-up ticket.</li>
+</ol>

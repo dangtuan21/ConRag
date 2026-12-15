@@ -1,0 +1,29 @@
+<h1>Atlas Architecture</h1>
+
+<p>This page describes how events flow through the Atlas streaming analytics platform.</p>
+
+<h2>Components</h2>
+<table>
+  <tbody>
+    <tr><th>Layer</th><th>Technology</th><th>Notes</th></tr>
+    <tr><td>Transport</td><td>Apache Kafka (shared company cluster)</td><td>Atlas reads topics; it does not own producers</td></tr>
+    <tr><td>Schemas</td><td>Confluent Schema Registry, Avro</td><td>Compatibility mode BACKWARD for every Atlas topic</td></tr>
+    <tr><td>Stream processing</td><td>Apache Flink 1.18 on Amazon EKS</td><td>Checkpoint every 60 seconds to S3</td></tr>
+    <tr><td>Simple sinks</td><td>Kafka Connect with the Iceberg sink connector</td><td>Used for sources that need no transformation</td></tr>
+    <tr><td>Table format</td><td>Apache Iceberg on Amazon S3</td><td>Iceberg REST catalog backed by AWS Glue</td></tr>
+    <tr><td>Query</td><td>Trino (1 coordinator, 8 workers)</td><td>Endpoint <code>trino.atlas.example.com</code></td></tr>
+    <tr><td>Batch and ML</td><td>Apache Spark on Amazon EMR Serverless</td><td>Used by data science</td></tr>
+  </tbody>
+</table>
+
+<h2>Table maintenance</h2>
+<ul>
+  <li>A compaction job merges small files every <strong>6 hours</strong>.</li>
+  <li>Snapshots older than <strong>7 days</strong> are expired, so time travel works for 7 days.</li>
+  <li>Tables are partitioned by event date using Iceberg hidden partitioning.</li>
+</ul>
+
+<h2>Region</h2>
+<p>Atlas runs only in us-east-1. There is no standby region; recovery is a replay from Kafka, which keeps 7 days of data.</p>
+
+<p>For the reasons behind Iceberg, see <ac:link><ri:page ri:content-title="ADR-003: Apache Iceberg as the Table Format"/></ac:link>.</p>

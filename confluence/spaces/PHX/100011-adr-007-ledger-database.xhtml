@@ -1,0 +1,30 @@
+<h1>ADR-007: PostgreSQL for the Ledger Database</h1>
+
+<table>
+  <tbody>
+    <tr><th>Status</th><td>Accepted</td></tr>
+    <tr><th>Date</th><td>May 6, 2025</td></tr>
+    <tr><th>Decider</th><td><ac:link><ri:user ri:account-id="712020:marcus-webb"/></ac:link></td></tr>
+  </tbody>
+</table>
+
+<h2>Context</h2>
+<p>The ledger-service is the source of truth for balances and must support double-entry bookkeeping, multi-row transactions, and audit queries. We considered <strong>PostgreSQL 15</strong>, <strong>Amazon DynamoDB</strong>, and <strong>Amazon Aurora PostgreSQL</strong>.</p>
+
+<h2>Decision</h2>
+<p>We use self-managed PostgreSQL 15 on Amazon EC2 instances, with synchronous replication inside a region and asynchronous replication to us-west-2.</p>
+
+<h2>Reasons</h2>
+<ul>
+  <li>Double-entry writes need ACID transactions across several rows; DynamoDB transactions are limited to 100 items and are harder to audit.</li>
+  <li>Finance needs ad hoc SQL for reconciliation and audits.</li>
+  <li>The team already operates PostgreSQL for PayGate v1.</li>
+  <li>Aurora was about 35% more expensive for our write pattern in the cost model.</li>
+</ul>
+
+<h2>Consequences</h2>
+<ul>
+  <li>The team owns backups, upgrades, and failover. Backups are taken every 6 hours and kept for 35 days.</li>
+  <li>Cross-region replication is asynchronous, which is why the RPO is 1 minute and not zero.</li>
+  <li>The decision will be revisited if write volume exceeds 5,000 transactions per second.</li>
+</ul>

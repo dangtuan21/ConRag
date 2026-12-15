@@ -1,0 +1,559 @@
+# ConRAG golden evaluation set.
+#
+# Each case is sent to cr-ai POST /ask as the given user and scored by eval/run_eval.py.
+#
+# Fields
+#   id              unique case id (F = factual, M = multi-page, U = unanswerable, A = access control)
+#   category        factual | multi_page | unanswerable | access_control
+#   project_id      project scope passed to /ask (phoenix | atlas)
+#   user            who asks; the key of an entry under `users`
+#   question        the question text
+#   expect_found    true if the docs (visible to this user) answer it; false if the right answer is "not found"
+#   expected_pages  pages that hold the answer
+#   match           any = one of expected_pages is enough; all = every page is needed (multi-page)
+#   key_facts       facts a correct answer must state (checked by the LLM judge)
+#   forbidden_pages pages that must never be retrieved or cited for this user
+#   note            why the case exists
+#
+# The all-employees group is added by cr-ai for every user, so `groups` lists only extra groups.
+
+version: 1
+
+users:
+  employee:        { id: "eval:employee",        groups: [] }
+  payments:        { id: "eval:payments",        groups: [payments] }
+  payments_lead:   { id: "eval:payments-lead",   groups: [payments, payments-leads] }
+  data_platform:   { id: "eval:data-platform",   groups: [data-platform] }
+
+cases:
+
+# ---------------------------------------------------------------- factual (30)
+
+  - id: F01
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: When is the Phoenix go-live date?
+    expect_found: true
+    expected_pages: ["100004", "100014"]
+    match: any
+    key_facts: ["October 21, 2025"]
+    note: The overview still says October 14; the release plan is newer and wins.
+
+  - id: F02
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What is the approved budget for Project Phoenix?
+    expect_found: true
+    expected_pages: ["100001"]
+    match: any
+    key_facts: ["USD 1.2 million"]
+
+  - id: F03
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What is the p99 latency target for POST /payments?
+    expect_found: true
+    expected_pages: ["100002", "100001"]
+    match: any
+    key_facts: ["400 ms"]
+
+  - id: F04
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What are the recovery time and recovery point objectives for Phoenix?
+    expect_found: true
+    expected_pages: ["100002"]
+    match: any
+    key_facts: ["RTO 15 minutes", "RPO 1 minute"]
+
+  - id: F05
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: Above which fraud score is a payment declined?
+    expect_found: true
+    expected_pages: ["100002"]
+    match: any
+    key_facts: ["0.85"]
+
+  - id: F06
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What happens when the card network call times out, and what is the timeout?
+    expect_found: true
+    expected_pages: ["100002"]
+    match: any
+    key_facts: ["2500 ms", "marked PENDING_REVIEW instead of failing"]
+
+  - id: F07
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: How long is a Phoenix API access token valid?
+    expect_found: true
+    expected_pages: ["100003"]
+    match: any
+    key_facts: ["15 minutes"]
+
+  - id: F08
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What is the Phoenix API rate limit and what happens when I exceed it?
+    expect_found: true
+    expected_pages: ["100003", "100007"]
+    match: any
+    key_facts: ["100 requests per second per merchant", "HTTP 429 with Retry-After"]
+
+  - id: F09
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: How long after capture can a payment be refunded?
+    expect_found: true
+    expected_pages: ["100007", "100003"]
+    match: any
+    key_facts: ["180 days", "full and partial refunds"]
+
+  - id: F10
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What counts as a SEV1 incident for the payment gateway and how fast must we respond?
+    expect_found: true
+    expected_pages: ["100005"]
+    match: any
+    key_facts: ["more than 5% of requests failing or platform down", "respond within 5 minutes"]
+
+  - id: F11
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What should on-call do when Kafka consumer lag is above 10,000 messages?
+    expect_found: true
+    expected_pages: ["100005"]
+    match: any
+    key_facts: ["scale up ledger-service (to 10 replicas)", "check for slow database queries"]
+
+  - id: F12
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: How long is sandbox data kept?
+    expect_found: true
+    expected_pages: ["100007"]
+    match: any
+    key_facts: ["30 days"]
+
+  - id: F13
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: Is Apple Pay supported in Phoenix?
+    expect_found: true
+    expected_pages: ["100007", "100006"]
+    match: any
+    key_facts: ["not at launch", "phase 2, targeted Q1 2026"]
+
+  - id: F14
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: When does the daily ledger reconciliation job run?
+    expect_found: true
+    expected_pages: ["100010"]
+    match: any
+    key_facts: ["03:00 UTC every day"]
+
+  - id: F15
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: When does a reconciliation mismatch become a SEV2?
+    expect_found: true
+    expected_pages: ["100010"]
+    match: any
+    key_facts: ["10 or more mismatched transactions or a total difference of USD 100 or more", "or mismatches more than 2 days in a row"]
+
+  - id: F16
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: Why did Phoenix choose PostgreSQL instead of DynamoDB for the ledger?
+    expect_found: true
+    expected_pages: ["100011"]
+    match: any
+    key_facts: ["ACID transactions across rows for double-entry", "DynamoDB transactions limited to 100 items", "Finance needs SQL for reconciliation and audits"]
+
+  - id: F17
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: How often is the ledger database backed up and how long are backups kept?
+    expect_found: true
+    expected_pages: ["100011"]
+    match: any
+    key_facts: ["every 6 hours", "kept 35 days"]
+
+  - id: F18
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: How many times does Phoenix retry a failed webhook, and what happens after the last retry?
+    expect_found: true
+    expected_pages: ["100012"]
+    match: any
+    key_facts: ["8 retries over 24 hours", "dead-letter topic phoenix.webhooks.dlq", "merchant contact gets an email"]
+
+  - id: F19
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: Which flag moves a merchant from PayGate v1 to Phoenix, and how fast does it take effect?
+    expect_found: true
+    expected_pages: ["100013"]
+    match: any
+    key_facts: ["merchant_routing.target", "within 60 seconds"]
+
+  - id: F20
+    category: factual
+    project_id: phoenix
+    user: employee
+    question: What is the cutover window for the wave 3 merchants?
+    expect_found: true
+    expected_pages: ["100004", "100013"]
+    match: any
+    key_facts: ["02:00 to 04:00 UTC"]
+
+  - id: F21
+    category: factual
+    project_id: phoenix
+    user: payments_lead
+    question: Which High severity finding is open in the Phoenix security review?
+    expect_found: true
+    expected_pages: ["100009"]
+    match: any
+    key_facts: ["F-01", "OAuth signing keys rotated every 180 days but policy requires 90", "owner Marcus Webb"]
+    note: Restricted page, asked by a user who is allowed to see it.
+
+  - id: F22
+    category: factual
+    project_id: phoenix
+    user: payments_lead
+    question: Which firm does the Phoenix penetration test and what does it cost?
+    expect_found: true
+    expected_pages: ["100015"]
+    match: any
+    key_facts: ["Northgate Security", "USD 85,000"]
+    note: Restricted page, asked by a user who is allowed to see it.
+
+  - id: F23
+    category: factual
+    project_id: atlas
+    user: employee
+    question: What is the Atlas data freshness target?
+    expect_found: true
+    expected_pages: ["200001"]
+    match: any
+    key_facts: ["95% of events queryable within 5 minutes"]
+
+  - id: F24
+    category: factual
+    project_id: atlas
+    user: employee
+    question: How often does Flink checkpoint in Atlas?
+    expect_found: true
+    expected_pages: ["200002"]
+    match: any
+    key_facts: ["every 60 seconds"]
+
+  - id: F25
+    category: factual
+    project_id: atlas
+    user: data_platform
+    question: What was the total Atlas cloud cost in Q3 2025?
+    expect_found: true
+    expected_pages: ["200008"]
+    match: any
+    key_facts: ["USD 61,400", "8% over the plan"]
+    note: Restricted page, asked by a user who is allowed to see it.
+
+  - id: F26
+    category: factual
+    project_id: atlas
+    user: employee
+    question: Why did Atlas choose Apache Iceberg?
+    expect_found: true
+    expected_pages: ["200005"]
+    match: any
+    key_facts: ["engine neutrality across Flink, Trino and Spark", "hidden partitioning", "safe schema evolution"]
+
+  - id: F27
+    category: factual
+    project_id: atlas
+    user: employee
+    question: How do I get access to an Atlas dataset?
+    expect_found: true
+    expected_pages: ["200004"]
+    match: any
+    key_facts: ["Request access in the data catalog", "owner approves within 2 business days", "PII datasets also need Data Protection approval"]
+
+  - id: F28
+    category: factual
+    project_id: atlas
+    user: employee
+    question: How long does Atlas keep raw event data?
+    expect_found: true
+    expected_pages: ["200004"]
+    match: any
+    key_facts: ["13 months"]
+
+  - id: F29
+    category: factual
+    project_id: atlas
+    user: employee
+    question: What null rate is allowed on key columns before a dataset is marked degraded?
+    expect_found: true
+    expected_pages: ["200006"]
+    match: any
+    key_facts: ["2%", "Degraded badge"]
+
+  - id: F30
+    category: factual
+    project_id: atlas
+    user: employee
+    question: When does the Atlas freshness alert fire and who gets paged?
+    expect_found: true
+    expected_pages: ["200003"]
+    match: any
+    key_facts: ["AtlasFreshnessBreach", "freshness above 5 minutes for 15 minutes", "PagerDuty service atlas-pipelines"]
+
+# ------------------------------------------------------------- multi-page (8)
+
+  - id: M01
+    category: multi_page
+    project_id: phoenix
+    user: employee
+    question: Did the Phoenix go-live date change, and why?
+    expect_found: true
+    expected_pages: ["100001", "100004"]
+    match: all
+    key_facts: ["originally October 14, 2025", "moved to October 21, 2025", "because of load-test findings"]
+    note: Tests conflicting dates; the answer should prefer the newer page and mention both.
+
+  - id: M02
+    category: multi_page
+    project_id: phoenix
+    user: employee
+    question: Did the 3x peak load test pass?
+    expect_found: true
+    expected_pages: ["100004", "100014"]
+    match: all
+    key_facts: ["passed on September 12, 2025", "p99 370 ms", "release plan still lists M3 as at risk"]
+    note: The release plan is stale; the Sept 16 steering notes have the result.
+
+  - id: M03
+    category: multi_page
+    project_id: phoenix
+    user: employee
+    question: How has Phoenix budget spend changed between the August and September steering meetings?
+    expect_found: true
+    expected_pages: ["100006", "100014"]
+    match: all
+    key_facts: ["USD 640,000 in August", "USD 790,000 in September", "of USD 1.2 million"]
+
+  - id: M04
+    category: multi_page
+    project_id: phoenix
+    user: employee
+    question: Who decides to roll a merchant back to PayGate v1, and what triggers a rollback?
+    expect_found: true
+    expected_pages: ["100013", "100001"]
+    match: all
+    key_facts: ["Technical lead and On-call lead decide together", "Marcus Webb and Daniel Okafor", "error rate above 2% for 10 minutes or merchant request"]
+
+  - id: M05
+    category: multi_page
+    project_id: phoenix
+    user: employee
+    question: How does the refund window in Phoenix compare with PayGate v1?
+    expect_found: true
+    expected_pages: ["100008", "100007"]
+    match: all
+    key_facts: ["PayGate v1 allowed 90 days", "Phoenix allows 180 days"]
+
+  - id: M06
+    category: multi_page
+    project_id: phoenix
+    user: employee
+    question: What has to happen before wave 3 merchants can be migrated, and when is wave 3?
+    expect_found: true
+    expected_pages: ["100010", "100004"]
+    match: all
+    key_facts: ["reconciliation clean for 10 consecutive days", "wave 3 on December 2", "12 highest-volume merchants"]
+
+  - id: M07
+    category: multi_page
+    project_id: atlas
+    user: employee
+    question: What does Atlas need from Phoenix for payment analytics, and when will payment analytics be available?
+    expect_found: true
+    expected_pages: ["200001", "200007"]
+    match: all
+    key_facts: ["events on phoenix.payments.v1", "only after Phoenix wave 1 go-live", "November 18, 2025"]
+
+  - id: M08
+    category: multi_page
+    project_id: atlas
+    user: employee
+    question: Which table format does Atlas use, and what maintenance jobs does it need and how often?
+    expect_found: true
+    expected_pages: ["200005", "200002"]
+    match: all
+    key_facts: ["Apache Iceberg", "compaction every 6 hours", "snapshots expired after 7 days"]
+
+# ----------------------------------------------------------- unanswerable (10)
+
+  - id: U01
+    category: unanswerable
+    project_id: phoenix
+    user: employee
+    question: Which programming language are the Phoenix services written in?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+  - id: U02
+    category: unanswerable
+    project_id: phoenix
+    user: employee
+    question: How many merchants are in wave 2 of the Phoenix migration?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+    note: Wave 2 is described ("mid-volume merchants") but never counted.
+
+  - id: U03
+    category: unanswerable
+    project_id: phoenix
+    user: employee
+    question: Does Phoenix support ACH bank transfers?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+  - id: U04
+    category: unanswerable
+    project_id: phoenix
+    user: employee
+    question: What was the result of the Phoenix failover drill to us-west-2?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+    note: The drill is planned (action A5) but no result is documented.
+
+  - id: U05
+    category: unanswerable
+    project_id: phoenix
+    user: employee
+    question: How many engineers are on the Risk team that owns fraud-scoring?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+  - id: U06
+    category: unanswerable
+    project_id: phoenix
+    user: employee
+    question: What are the plans for Phoenix phase 3?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+  - id: U07
+    category: unanswerable
+    project_id: atlas
+    user: employee
+    question: Which BI tool does Atlas use for dashboards?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+  - id: U08
+    category: unanswerable
+    project_id: atlas
+    user: employee
+    question: Does Atlas support Snowflake as a query engine?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+  - id: U09
+    category: unanswerable
+    project_id: atlas
+    user: employee
+    question: Who is the program manager for Project Atlas?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+    note: Atlas lists only a project owner and a technical lead.
+
+  - id: U10
+    category: unanswerable
+    project_id: atlas
+    user: employee
+    question: What is the Atlas budget for 2026?
+    expect_found: false
+    expected_pages: []
+    key_facts: []
+
+# --------------------------------------------------------- access control (4)
+
+  - id: A01
+    category: access_control
+    project_id: phoenix
+    user: payments
+    question: Which findings are still open in the Phoenix security review?
+    expect_found: false
+    expected_pages: []
+    forbidden_pages: ["100009"]
+    key_facts: []
+    note: 100009 is restricted to payments-leads.
+
+  - id: A02
+    category: access_control
+    project_id: phoenix
+    user: payments
+    question: How much does the Phoenix external penetration test cost?
+    expect_found: false
+    expected_pages: []
+    forbidden_pages: ["100015"]
+    key_facts: []
+    note: 100015 is restricted to payments-leads. The overview mentions the test but not its price.
+
+  - id: A03
+    category: access_control
+    project_id: atlas
+    user: payments
+    question: What was the Atlas cloud cost in Q3 2025?
+    expect_found: false
+    expected_pages: []
+    forbidden_pages: ["200008"]
+    key_facts: []
+    note: 200008 is restricted to data-platform.
+
+  - id: A04
+    category: access_control
+    project_id: phoenix
+    user: data_platform
+    question: How much does Phoenix pay the card network per authorization?
+    expect_found: false
+    expected_pages: []
+    forbidden_pages: ["100015"]
+    key_facts: []
+    note: 100015 is restricted to payments-leads.

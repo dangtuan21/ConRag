@@ -1,0 +1,34 @@
+<h1>Atlas Payment Analytics Onboarding Plan</h1>
+
+<p>This plan covers how Atlas will ingest payment events from Project Phoenix and publish payment datasets.</p>
+
+<h2>Dependency</h2>
+<p>Atlas consumes the Kafka topic <code>phoenix.payments.v1</code>, which is produced by the Phoenix payment-orchestrator. Production events only exist after Phoenix wave 1 goes live. Phoenix owns the topic and its Avro schema.</p>
+
+<h2>Datasets</h2>
+<table>
+  <tbody>
+    <tr><th>Dataset</th><th>Content</th><th>PII</th></tr>
+    <tr><td><code>payments.authorizations</code></td><td>One row per authorization attempt with result and risk score</td><td>No</td></tr>
+    <tr><td><code>payments.refunds</code></td><td>One row per refund</td><td>No</td></tr>
+    <tr><td><code>payments.merchant_daily</code></td><td>Daily volume and decline rate per merchant</td><td>No</td></tr>
+  </tbody>
+</table>
+<p>Card data is already tokenized by Phoenix. Customer email addresses in event metadata are hashed with SHA-256 and a salt before they are written to Iceberg.</p>
+
+<h2>History</h2>
+<p>Phoenix does not replay PayGate v1 history. Atlas will load 24 months of PayGate v1 transactions once, from the nightly export files, so that dashboards show trends from before the migration.</p>
+
+<h2>Plan</h2>
+<table>
+  <tbody>
+    <tr><th>Step</th><th>Date</th></tr>
+    <tr><td>Consumer tested against Phoenix sandbox events</td><td>August 2025 (done)</td></tr>
+    <tr><td>Start consuming production events</td><td>The day after Phoenix wave 1 go-live</td></tr>
+    <tr><td>PayGate v1 history backfill</td><td>November 3 to 7, 2025</td></tr>
+    <tr><td>Payment analytics available</td><td>November 18, 2025</td></tr>
+  </tbody>
+</table>
+
+<h2>Contacts</h2>
+<p>Atlas side: <ac:link><ri:user ri:account-id="712020:tomas-berg"/></ac:link>. Phoenix side: ask in <code>#phoenix-dev</code>.</p>

@@ -13,7 +13,7 @@ def apply_last_event(services, mock_http):
 
 
 def test_crawl_indexes_all_pages_with_metadata_and_acl(crawled):
-    assert crawled.stats["pages"] == 10 and crawled.stats["errors"] == []
+    assert crawled.stats["pages"] == 23 and crawled.stats["errors"] == []
     overview = chunks_of(crawled, "100001")[0]
     assert (overview.project_id, overview.team_id, overview.space_key) == ("phoenix", "team-payments", "PHX")
     assert overview.acl_groups == ["all-employees"]

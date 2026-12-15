@@ -1,0 +1,33 @@
+<h1>Runbook: Atlas Pipeline Lag</h1>
+
+<p>Use this runbook when data in Atlas is older than the freshness target.</p>
+
+<h2>Alert</h2>
+<p>The alert <code>AtlasFreshnessBreach</code> fires when a dataset's freshness is above 5 minutes for 15 minutes in a row. It pages the PagerDuty service <code>atlas-pipelines</code>.</p>
+
+<h2>First steps</h2>
+<ol>
+  <li>Acknowledge the page and post in <code>#atlas-incidents</code>.</li>
+  <li>Open the Grafana dashboard <em>Atlas - Freshness</em> and find which datasets are late.</li>
+  <li>Check Kafka consumer lag for the Flink job that writes those datasets.</li>
+  <li>Open the Flink UI and look for failed checkpoints.</li>
+</ol>
+
+<h2>Common problems</h2>
+<h3>Checkpoints failing</h3>
+<p>Restart the job from the last successful checkpoint:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+  <ac:parameter ac:name="language">bash</ac:parameter>
+  <ac:plain-text-body><![CDATA[flink list -r
+flink cancel <job-id>
+flink run -s s3://atlas-checkpoints/<job>/<chk-id> -d atlas-jobs.jar --job <job>]]></ac:plain-text-body>
+</ac:structured-macro>
+
+<h3>S3 returns 503 SlowDown</h3>
+<p>Too many writes to one prefix. Raise <code>write.object-storage.enabled=true</code> on the table so files spread across prefixes, then restart the job.</p>
+
+<h3>Schema registry rejects a new schema</h3>
+<p>The producer made a change that is not backward compatible. Atlas cannot fix this; ask the producing team to roll back and contact them in their help channel.</p>
+
+<h2>Escalation</h2>
+<p>If freshness is still breached after 60 minutes, page the Atlas technical lead, <ac:link><ri:user ri:account-id="712020:tomas-berg"/></ac:link>.</p>

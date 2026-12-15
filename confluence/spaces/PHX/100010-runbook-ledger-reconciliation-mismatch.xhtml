@@ -1,0 +1,33 @@
+<h1>Runbook: Ledger Reconciliation Mismatch</h1>
+
+<p>Use this runbook when the daily shadow reconciliation reports differences between the Phoenix ledger-service and the card network settlement file.</p>
+
+<h2>How reconciliation works</h2>
+<ul>
+  <li>A reconciliation job runs every day at <strong>03:00 UTC</strong>, starting from milestone M4 (pilot merchants live).</li>
+  <li>It compares every captured and refunded payment in the ledger-service with the card network settlement file for the previous day.</li>
+  <li>The tolerance is zero: any difference in amount, currency, or status is reported as a mismatch.</li>
+  <li>Results are posted to <code>#phoenix-recon</code> and stored in the <code>recon_reports</code> table.</li>
+</ul>
+
+<h2>When to escalate</h2>
+<table>
+  <tbody>
+    <tr><th>Condition</th><th>Severity</th><th>Action</th></tr>
+    <tr><td>Fewer than 10 mismatched transactions and total difference under USD 100</td><td>SEV3</td><td>Fix on the next business day</td></tr>
+    <tr><td>10 or more mismatched transactions, or total difference of USD 100 or more</td><td>SEV2</td><td>Page the on-call engineer; respond within 30 minutes</td></tr>
+    <tr><td>Mismatches for more than 2 days in a row</td><td>SEV2</td><td>Also notify Finance Operations in <code>#finance-recon</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Investigation steps</h2>
+<ol>
+  <li>Download the report: <code>kubectl exec -n phoenix deploy/ledger-service -- recon report --date YESTERDAY</code>.</li>
+  <li>Group mismatches by type: <em>missing in ledger</em>, <em>missing in settlement</em>, or <em>amount differs</em>.</li>
+  <li>For <em>missing in ledger</em>, check whether the payment is stuck in <code>PENDING_REVIEW</code>. These usually resolve on the next 10 minute reconciliation cycle.</li>
+  <li>For <em>amount differs</em>, check for partial refunds that were captured on different days.</li>
+  <li>Never edit ledger rows directly. Corrections are posted as compensating entries with <code>recon adjust --reason</code>, which requires approval from a second engineer.</li>
+</ol>
+
+<h2>Impact on the migration</h2>
+<p>Wave 3 (the 12 highest-volume merchants) cannot start until reconciliation has been clean for <strong>10 consecutive days</strong>.</p>

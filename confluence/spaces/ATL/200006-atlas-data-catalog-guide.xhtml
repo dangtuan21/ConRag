@@ -1,0 +1,27 @@
+<h1>Atlas Data Catalog Guide</h1>
+
+<p>The data catalog is the single list of governed datasets in Atlas. It launches on <strong>October 7, 2025</strong>.</p>
+
+<h2>Required metadata</h2>
+<p>A dataset cannot be published without:</p>
+<ul>
+  <li>An owner team and an on-call contact.</li>
+  <li>A description and a definition for each column.</li>
+  <li>A freshness target.</li>
+  <li>A PII flag (yes or no).</li>
+</ul>
+
+<h2>Quality checks</h2>
+<table>
+  <tbody>
+    <tr><th>Check</th><th>Rule</th></tr>
+    <tr><td>Freshness</td><td>Latest event newer than the dataset's freshness target</td></tr>
+    <tr><td>Null rate</td><td>Key columns have no more than 2% nulls</td></tr>
+    <tr><td>Row count</td><td>Daily row count within 30% of the 7-day average</td></tr>
+    <tr><td>Schema</td><td>No column removed without a deprecation notice</td></tr>
+  </tbody>
+</table>
+<p>Checks run every hour. When a check fails, the dataset gets a <strong>Degraded</strong> badge in the catalog and the owner team is notified in Slack. The badge clears after two passing runs.</p>
+
+<h2>Deprecating a dataset</h2>
+<p>Announce the deprecation in the catalog at least 30 days before removal. Consumers are notified automatically.</p>

@@ -30,7 +30,7 @@ def test_cursor_pagination_walks_all_pages(client):
         seen += [p["id"] for p in data["results"]]
         assert all("body" in p for p in data["results"])
         url = data["_links"].get("next")
-    assert len(seen) == 9 and len(set(seen)) == 9
+    assert len(seen) == 15 and len(set(seen)) == 15
 
 
 def test_page_detail_and_labels(client):

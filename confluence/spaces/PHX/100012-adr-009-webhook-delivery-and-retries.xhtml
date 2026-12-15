@@ -1,0 +1,27 @@
+<h1>ADR-009: Webhook Delivery and Retries</h1>
+
+<table>
+  <tbody>
+    <tr><th>Status</th><td>Accepted</td></tr>
+    <tr><th>Date</th><td>September 15, 2025</td></tr>
+    <tr><th>Decider</th><td><ac:link><ri:user ri:account-id="712020:marcus-webb"/></ac:link></td></tr>
+  </tbody>
+</table>
+
+<h2>Context</h2>
+<p>The notification-service sends webhooks to merchants for events such as <code>payment.authorized</code>, <code>payment.captured</code>, and <code>refund.succeeded</code>. Merchant endpoints are sometimes down, and PayGate v1 dropped events after 3 failed attempts.</p>
+
+<h2>Decision</h2>
+<ul>
+  <li>A delivery succeeds when the merchant returns any HTTP 2xx status within <strong>10 seconds</strong>.</li>
+  <li>Failed deliveries are retried <strong>8 times over 24 hours</strong> with exponential backoff (1 min, 5 min, 15 min, 30 min, 1 h, 3 h, 6 h, 12 h).</li>
+  <li>After the last retry the event goes to the dead-letter topic <code>phoenix.webhooks.dlq</code> and the merchant contact gets an email.</li>
+  <li>Merchants can list and replay events for <strong>30 days</strong> with <code>GET /v2/events</code>.</li>
+  <li>Every webhook carries a <code>Phoenix-Signature</code> header with an HMAC-SHA256 signature and a timestamp. Merchants should reject events older than 5 minutes.</li>
+</ul>
+
+<h2>Alternatives considered</h2>
+<ul>
+  <li>Keeping the v1 behaviour (3 attempts): rejected, too many lost events.</li>
+  <li>Unlimited retries: rejected, a dead merchant endpoint would build an unbounded queue.</li>
+</ul>

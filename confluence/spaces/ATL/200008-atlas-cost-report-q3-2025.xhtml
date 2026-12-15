@@ -1,0 +1,30 @@
+<h1>Atlas Cost Report: Q3 2025</h1>
+
+<ac:structured-macro ac:name="warning" ac:schema-version="1">
+  <ac:rich-text-body>
+    <p>Restricted to the Data Platform team. Contains budget figures.</p>
+  </ac:rich-text-body>
+</ac:structured-macro>
+
+<h2>Summary</h2>
+<p>Total Atlas cloud cost for Q3 2025 (July to September) was <strong>USD 61,400</strong>, 8% over the plan of USD 56,800.</p>
+
+<table>
+  <tbody>
+    <tr><th>Item</th><th>Q3 cost (USD)</th></tr>
+    <tr><td>Flink on EKS</td><td>21,700</td></tr>
+    <tr><td>S3 storage and requests</td><td>18,200</td></tr>
+    <tr><td>Trino cluster</td><td>15,300</td></tr>
+    <tr><td>EMR Serverless (Spark)</td><td>4,100</td></tr>
+    <tr><td>Other</td><td>2,100</td></tr>
+  </tbody>
+</table>
+
+<h2>Why we were over plan</h2>
+<p>The Trino cluster ran 8 workers around the clock, even at night when usage is low.</p>
+
+<h2>Actions</h2>
+<ul>
+  <li>Enable Trino worker autoscaling (2 to 8 workers) to cut Trino cost by about 25%. Owner: Tomas Berg, by October 31, 2025.</li>
+  <li>Move raw event files older than 90 days to S3 Infrequent Access.</li>
+</ul>

@@ -1,0 +1,38 @@
+<h1>Steering Committee Notes: 2025-09-16</h1>
+
+<p><strong>Date:</strong> <time datetime="2025-09-16"/>&nbsp; <strong>Facilitator:</strong> <ac:link><ri:user ri:account-id="712020:sofia-alvarez"/></ac:link></p>
+
+<h2>Attendees</h2>
+<ul>
+  <li><ac:link><ri:user ri:account-id="712020:rachel-kim"/></ac:link> (sponsor)</li>
+  <li><ac:link><ri:user ri:account-id="712020:linh-tran"/></ac:link> (project owner)</li>
+  <li><ac:link><ri:user ri:account-id="712020:marcus-webb"/></ac:link> (technical lead)</li>
+  <li><ac:link><ri:user ri:account-id="712020:daniel-okafor"/></ac:link> (on-call lead)</li>
+</ul>
+
+<h2>Discussion</h2>
+<h3>1. Load test</h3>
+<p>The second load test ran on September 12, 2025 and sustained 3x peak traffic (1,800 requests per second) with a p99 latency of <strong>370 ms</strong>. Batching ledger writes fixed the bottleneck found in August. Milestone M3 is now done.</p>
+<h3>2. Pilot merchants</h3>
+<p>Five pilot merchants are confirmed. One original candidate withdrew and was replaced by a merchant from the gift-card business.</p>
+<h3>3. Budget</h3>
+<p>Spend is USD 790,000 of the USD 1.2 million budget.</p>
+<h3>4. On-call</h3>
+<p>Daniel proposed an on-call rotation of 8 engineers with one-week shifts for the first four weeks after go-live.</p>
+
+<h2>Decisions</h2>
+<ul>
+  <li><strong>D5:</strong> Keep the go-live date of October 21, 2025.</li>
+  <li><strong>D6:</strong> Approve the 8-engineer on-call rotation with one-week shifts.</li>
+  <li><strong>D7:</strong> Adopt the webhook retry policy in ADR-009.</li>
+</ul>
+
+<h2>Action items</h2>
+<table>
+  <tbody>
+    <tr><th>#</th><th>Action</th><th>Owner</th><th>Due</th></tr>
+    <tr><td>A5</td><td>Run the failover drill to us-west-2</td><td>Daniel Okafor</td><td>October 3, 2025</td></tr>
+    <tr><td>A6</td><td>Update the release plan to mark M3 done</td><td>Sofia Alvarez</td><td>September 19, 2025</td></tr>
+    <tr><td>A7</td><td>Send cutover emails to the pilot merchants</td><td>Sofia Alvarez</td><td>September 22, 2025</td></tr>
+  </tbody>
+</table>

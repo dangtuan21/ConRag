@@ -1,0 +1,29 @@
+<h1>ADR-003: Apache Iceberg as the Table Format</h1>
+
+<table>
+  <tbody>
+    <tr><th>Status</th><td>Accepted</td></tr>
+    <tr><th>Date</th><td>February 18, 2025</td></tr>
+    <tr><th>Decider</th><td><ac:link><ri:user ri:account-id="712020:tomas-berg"/></ac:link></td></tr>
+  </tbody>
+</table>
+
+<h2>Context</h2>
+<p>Atlas needs an open table format on S3 that Flink can write and both Trino and Spark can read. The options were Apache Iceberg, Delta Lake, and Apache Hudi.</p>
+
+<h2>Decision</h2>
+<p>Use Apache Iceberg for all Atlas tables.</p>
+
+<h2>Reasons</h2>
+<ul>
+  <li>Best engine neutrality: first-class support in Flink, Trino, and Spark.</li>
+  <li>Hidden partitioning, so users do not need to know partition columns to write fast queries.</li>
+  <li>Safe schema evolution: columns can be added, renamed, or dropped without rewriting data.</li>
+  <li>Delta Lake had weaker Trino write support at the time; Hudi was more complex to operate.</li>
+</ul>
+
+<h2>Consequences</h2>
+<ul>
+  <li>Atlas must run its own compaction and snapshot-expiry jobs.</li>
+  <li>The team needs a catalog service; we chose the Iceberg REST catalog backed by AWS Glue.</li>
+</ul>
