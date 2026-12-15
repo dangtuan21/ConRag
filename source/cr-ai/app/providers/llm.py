@@ -18,7 +18,8 @@ class LLMError(Exception):
 
 
 class LLM(Protocol):
-    def stream(self, system: str, prompt: str) -> Iterator[str]: ...
+    def stream(self, system: str, prompt: str, usage: Optional[dict] = None) -> Iterator[str]: ...
+    # When `usage` is given, implementations fill it with prompt_tokens / completion_tokens if known.
 
 
 class OpenRouterLLM:
@@ -39,9 +40,10 @@ class OpenRouterLLM:
         self.max_retries = max_retries
         self._sleep = sleep
 
-    def stream(self, system: str, prompt: str) -> Iterator[str]:
+    def stream(self, system: str, prompt: str, usage: Optional[dict] = None) -> Iterator[str]:
         payload = {
             "model": self.model, "stream": True, "temperature": 0, "max_tokens": self.max_tokens,
+            "usage": {"include": True},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         }
         for attempt in range(self.max_retries + 1):
@@ -53,10 +55,10 @@ class OpenRouterLLM:
                 if resp.status_code >= 400:
                     resp.read()
                     raise LLMError(f"OpenRouter returned {resp.status_code}: {resp.text[:300]}")
-                yield from self._read_stream(resp)
+                yield from self._read_stream(resp, usage)
                 return
 
-    def _read_stream(self, resp: httpx.Response) -> Iterator[str]:
+    def _read_stream(self, resp: httpx.Response, usage: Optional[dict] = None) -> Iterator[str]:
         produced = False
         for line in resp.iter_lines():
             if not line.startswith("data:"):
@@ -67,6 +69,9 @@ class OpenRouterLLM:
             event = json.loads(data)
             if "error" in event:
                 raise LLMError(f"OpenRouter error: {event['error']}")
+            if usage is not None and event.get("usage"):
+                usage.update(prompt_tokens=event["usage"].get("prompt_tokens"),
+                             completion_tokens=event["usage"].get("completion_tokens"))
             for choice in event.get("choices", []):
                 text = (choice.get("delta") or {}).get("content")
                 if text:
@@ -88,7 +93,7 @@ class BedrockClaudeLLM:
         self.model_id = model_id
         self.max_tokens = max_tokens
 
-    def stream(self, system: str, prompt: str) -> Iterator[str]:
+    def stream(self, system: str, prompt: str, usage: Optional[dict] = None) -> Iterator[str]:
         resp = self.client.converse_stream(
             modelId=self.model_id,
             system=[{"text": system}],
@@ -96,6 +101,9 @@ class BedrockClaudeLLM:
             inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0.0},
         )
         for event in resp["stream"]:
+            if usage is not None and "metadata" in event:
+                meta = event["metadata"].get("usage", {})
+                usage.update(prompt_tokens=meta.get("inputTokens"), completion_tokens=meta.get("outputTokens"))
             delta = event.get("contentBlockDelta", {}).get("delta", {})
             if delta.get("text"):
                 yield delta["text"]
@@ -110,7 +118,7 @@ class ExtractiveLLM:
     def __init__(self, max_sentences: int = 3):
         self.max_sentences = max_sentences
 
-    def stream(self, system: str, prompt: str) -> Iterator[str]:
+    def stream(self, system: str, prompt: str, usage: Optional[dict] = None) -> Iterator[str]:
         question = prompt.rsplit("Question:", 1)[-1].strip()
         terms = set(content_tokens(question))
         candidates = []

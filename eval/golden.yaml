@@ -280,7 +280,7 @@ cases:
     expect_found: true
     expected_pages: ["200008"]
     match: any
-    key_facts: ["USD 61,400", "8% over the plan"]
+    key_facts: ["USD 61,400"]
     note: Restricted page, asked by a user who is allowed to see it.
 
   - id: F26

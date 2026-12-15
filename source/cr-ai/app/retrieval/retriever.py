@@ -28,11 +28,14 @@ class Retriever:
                             project_ids=[project_id] if project_id else None)
 
     def retrieve(self, question: str, project_id: Optional[str] = None,
-                 user: Optional[UserContext] = None) -> list[Hit]:
+                 user: Optional[UserContext] = None, trace: Optional[dict] = None) -> list[Hit]:
+        """`trace`, when given, receives the page ids of the fused candidates (before rerank)."""
         filt = self.build_filter(project_id, user)
         k = self.settings.retrieve_top_k
         dense = self.store.vector_search(self.embedder.embed_query(question), k, filt)
         sparse = self.store.keyword_search(question, k, filt)
         fused = rrf([dense, sparse], limit=k)
+        if trace is not None:
+            trace["candidates"] = [h.chunk.page_id for h in fused]
         ranked = self.reranker.rerank(question, fused, self.settings.rerank_top_n)
         return [h for h in ranked if h.score >= self.settings.rerank_min_score]

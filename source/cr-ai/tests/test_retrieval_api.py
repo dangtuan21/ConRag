@@ -65,3 +65,14 @@ def test_webhook_endpoint_queues_known_events_only(api):
     assert api.post("/ingest/events", json={"eventType": "page_updated", "page": {"id": "100007"}}).status_code == 202
     assert api.post("/ingest/events", json={"eventType": "space_created"}).json() == {"ignored": True}
     assert api.get("/projects").json()[0]["project_id"] == "phoenix"
+
+
+def test_debug_returns_retrieved_pages_and_candidates(api):
+    body = api.post("/ask", json={"question": "How many times does Phoenix retry a failed webhook?",
+                                  "project_id": "phoenix", "stream": False, "debug": True}).json()
+    debug = body["debug"]
+    assert debug["retrieved"][0]["rank"] == 1 and "100012" in {r["page_id"] for r in debug["retrieved"]}
+    assert "100012" in debug["candidates"] and debug["usage"]["prompt_chars"] > 0
+    plain = api.post("/ask", json={"question": "How many times does Phoenix retry a failed webhook?",
+                                   "project_id": "phoenix", "stream": False}).json()
+    assert "debug" not in plain

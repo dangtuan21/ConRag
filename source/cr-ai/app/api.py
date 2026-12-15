@@ -25,6 +25,7 @@ class AskRequest(BaseModel):
     project_id: Optional[str] = None
     user: Optional[User] = None
     stream: bool = True
+    debug: bool = False  # adds a `debug` event / field (retrieved chunks, token usage) for eval
 
 
 def sse(event: dict) -> str:
@@ -66,18 +67,23 @@ def create_app(services: Optional[Services] = None) -> FastAPI:
     @app.post("/ask")
     def ask(req: AskRequest):
         user = UserContext(req.user.id, req.user.groups) if req.user else None
-        events = guarded(svc().answerer.ask(req.question, req.project_id, user))
+        events = guarded(svc().answerer.ask(req.question, req.project_id, user, debug=req.debug))
         if req.stream:
             return StreamingResponse((sse(e) for e in events), media_type="text/event-stream")
-        answer, final = [], {}
+        answer, final, debug = [], {}, None
         for event in events:
             if event["type"] == "token":
                 answer.append(event["text"])
             elif event["type"] == "citations":
                 final = event
+            elif event["type"] == "debug":
+                debug = event
             elif event["type"] == "error":
                 raise HTTPException(502, detail=event["message"])
-        return {"answer": "".join(answer).strip(), "found": final["found"], "citations": final["citations"]}
+        body = {"answer": "".join(answer).strip(), "found": final["found"], "citations": final["citations"]}
+        if debug is not None:
+            body["debug"] = {k: v for k, v in debug.items() if k != "type"}
+        return body
 
     @app.post("/ingest/events", status_code=202)
     def ingest_event(payload: dict = Body(...)):
