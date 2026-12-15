@@ -76,3 +76,9 @@ def test_debug_returns_retrieved_pages_and_candidates(api):
     plain = api.post("/ask", json={"question": "How many times does Phoenix retry a failed webhook?",
                                    "project_id": "phoenix", "stream": False}).json()
     assert "debug" not in plain
+
+
+def test_info_reports_settings_without_secrets(api):
+    info = api.get("/info").json()
+    assert info["rerank_top_n"] == 6 and info["chunks"] > 0
+    assert not any("key" in k or "token" in k.replace("_tokens", "") for k in info)

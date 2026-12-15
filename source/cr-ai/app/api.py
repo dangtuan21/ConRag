@@ -60,6 +60,19 @@ def create_app(services: Optional[Services] = None) -> FastAPI:
     def health():
         return {"status": "ok", "chunks": svc().store.count()}
 
+    @app.get("/info")
+    def info():
+        """Non-secret pipeline settings, so eval reports can record what was measured."""
+        s = svc().settings
+        model = {"openrouter": s.openrouter_model, "bedrock": s.llm_model_id}.get(s.llm, s.llm)
+        return {"embedder": s.embedder, "embedding_model": s.titan_model_id if s.embedder == "bedrock" else s.embedder,
+                "store": s.store, "reranker": s.reranker,
+                "rerank_model": s.rerank_model_id if s.reranker == "bedrock" else s.reranker,
+                "llm": s.llm, "llm_model": model, "retrieve_top_k": s.retrieve_top_k,
+                "rerank_top_n": s.rerank_top_n, "rerank_min_score": s.rerank_min_score,
+                "chunk_tokens": [s.chunk_min_tokens, s.chunk_max_tokens, s.chunk_overlap_tokens],
+                "chunks": svc().store.count()}
+
     @app.get("/projects")
     def projects():
         return svc().registry.projects()

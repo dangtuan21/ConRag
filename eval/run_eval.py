@@ -9,6 +9,11 @@ Usage (from the repo root, with cr-ai running on :8000):
     source/cr-ai/.venv/bin/python eval/run_eval.py --category unanswerable
     source/cr-ai/.venv/bin/python eval/run_eval.py --no-judge     # offline: keyword check instead of the judge
     source/cr-ai/.venv/bin/python eval/run_eval.py --faithfulness # also judge each claim against the retrieved text
+    source/cr-ai/.venv/bin/python eval/run_eval.py --label baseline
+
+Every full run is saved to eval/results/<timestamp>[-label]/ as results.json and report.md
+(see eval/report.py); the report compares itself with the previous saved run.
+Runs limited with --only or --category are not saved unless --save is given.
 
 Scores per case
     retrieval     rank of the first expected page among the chunks sent to the LLM (recall@1/3/k, MRR);
@@ -371,7 +376,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--no-judge", action="store_true", help="keyword check instead of the LLM judge")
     ap.add_argument("--judge-model", help="OpenRouter model for the judge (default JUDGE_MODEL or OPENROUTER_MODEL)")
     ap.add_argument("--faithfulness", action="store_true", help="also grade claims against the retrieved text")
-    ap.add_argument("--json", type=Path, help="write raw results and summary to this file")
+    ap.add_argument("--label", default="", help="suffix for the results folder, e.g. baseline")
+    ap.add_argument("--compare", type=Path, help="results.json to compare with (default: previous saved run)")
+    ap.add_argument("--save", action="store_true", help="save even when --only / --category is used")
+    ap.add_argument("--no-save", action="store_true", help="print only; do not write eval/results")
     args = ap.parse_args(argv)
 
     load_env_file(CR_AI_ENV)
@@ -395,6 +403,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"cr-ai is not reachable at {args.url}: {exc}", file=sys.stderr)
         return 2
 
+    try:
+        setup = http.get(f"{args.url}/info").json()
+    except Exception:  # noqa: BLE001 - older cr-ai without /info
+        setup = {}
+
     print(f"Running {len(cases)} cases against {args.url} "
           f"(judge: {judge.model if judge else 'keyword check'})")
     results = []
@@ -413,10 +426,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     if judge:
         summary["judge_model"], summary["judge_tokens"] = judge.model, judge.tokens
     print_summary(summary, results)
-    if args.json:
-        args.json.parent.mkdir(parents=True, exist_ok=True)
-        args.json.write_text(json.dumps({"summary": summary, "results": results}, indent=2, ensure_ascii=False))
-        print(f"\nWrote {args.json}")
+    partial = bool(args.only or args.category)
+    if not args.no_save and (args.save or not partial):
+        from report import save_run
+        label = re.sub(r"[^A-Za-z0-9_.-]+", "-", args.label).strip("-")
+        run_dir = save_run(summary, results, setup, label=label, compare=args.compare)
+        print(f"\nSaved {run_dir.relative_to(ROOT)}/results.json and report.md")
     return 0
 
 
