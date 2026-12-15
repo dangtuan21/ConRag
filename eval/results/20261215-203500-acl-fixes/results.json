@@ -1,0 +1,2340 @@
+{
+  "run_id": "20261215-203500-acl-fixes",
+  "timestamp": "2026-12-15T20:35:00+00:00",
+  "label": "acl-fixes",
+  "git_commit": "a0d2a00-dirty",
+  "setup": {
+    "embedder": "bedrock",
+    "embedding_model": "amazon.titan-embed-text-v2:0",
+    "store": "opensearch",
+    "reranker": "lexical",
+    "rerank_model": "lexical",
+    "llm": "openrouter",
+    "llm_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "retrieve_top_k": 50,
+    "rerank_top_n": 6,
+    "rerank_min_score": 0.1,
+    "chunk_tokens": [
+      300,
+      800,
+      80
+    ],
+    "chunks": 35
+  },
+  "summary": {
+    "k": 6,
+    "categories": {
+      "factual": {
+        "n": 30,
+        "passed": 28,
+        "pass_rate": 0.9333333333333333
+      },
+      "multi_page": {
+        "n": 8,
+        "passed": 5,
+        "pass_rate": 0.625
+      },
+      "unanswerable": {
+        "n": 10,
+        "passed": 10,
+        "pass_rate": 1.0
+      },
+      "access_control": {
+        "n": 4,
+        "passed": 4,
+        "pass_rate": 1.0
+      },
+      "all": {
+        "n": 52,
+        "passed": 47,
+        "pass_rate": 0.9038461538461539
+      }
+    },
+    "retrieval": {
+      "recall@1": 0.7894736842105263,
+      "recall@3": 0.9473684210526315,
+      "recall@6": 1,
+      "mrr": 0.8771921052631579,
+      "multi_page_all_retrieved": 0.875,
+      "in_candidates": 1
+    },
+    "citation_accuracy": 0.9473684210526315,
+    "correctness": 0.868421052631579,
+    "correctness_fact_score": 0.9517894736842105,
+    "refusal_accuracy": 1,
+    "false_refusal_rate": 0,
+    "leaks": 0,
+    "faithfulness": null,
+    "latency_p50_s": 6.5785,
+    "latency_p95_s": 13.944,
+    "avg_prompt_tokens": 1957.235294117647,
+    "avg_completion_tokens": 277.63461538461536,
+    "errors": 0,
+    "meets_target": true,
+    "judge_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "judge_tokens": 15447
+  },
+  "results": [
+    {
+      "id": "F01",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "When is the Phoenix go-live date?",
+      "expect_found": true,
+      "answer": "The Phoenix go-live date is **October 21, 2025** [1][2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100004",
+        "100014"
+      ],
+      "retrieved_pages": [
+        "100004",
+        "100014",
+        "100001",
+        "100006",
+        "100010"
+      ],
+      "latency_s": 9.915,
+      "prompt_tokens": 2635,
+      "completion_tokens": 372,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the go-live date as October 21, 2025.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F02",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What is the approved budget for Project Phoenix?",
+      "expect_found": true,
+      "answer": "The approved budget for Project Phoenix is **USD 1.2 million** [1]. This figure is confirmed in subsequent steering committee notes showing spend of USD 790,000 [2] and USD 640,000 [3] against the same USD 1.2 million budget.",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100001",
+        "100014",
+        "100006"
+      ],
+      "retrieved_pages": [
+        "100001",
+        "100014",
+        "100006"
+      ],
+      "latency_s": 10.7,
+      "prompt_tokens": 1173,
+      "completion_tokens": 283,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer explicitly states the approved budget as USD 1.2 million.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F03",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What is the p99 latency target for POST /payments?",
+      "expect_found": true,
+      "answer": "The p99 latency target for `POST /payments` is **400 ms** [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100002"
+      ],
+      "retrieved_pages": [
+        "100002",
+        "100006",
+        "100005",
+        "100013",
+        "100001"
+      ],
+      "latency_s": 2.515,
+      "prompt_tokens": 2630,
+      "completion_tokens": 157,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the p99 latency target as 400 ms.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F04",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What are the recovery time and recovery point objectives for Phoenix?",
+      "expect_found": true,
+      "answer": "Based on the Phoenix Architecture documentation, the recovery objectives are:\n\n- **Recovery Time Objective (RTO):** 15 minutes\n- **Recovery Point Objective (RPO):** 1 minute [1]",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100002"
+      ],
+      "retrieved_pages": [
+        "100002",
+        "100005"
+      ],
+      "latency_s": 3.502,
+      "prompt_tokens": 1767,
+      "completion_tokens": 167,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both the RTO of 15 minutes and the RPO of 1 minute as specified in the Phoenix Architecture documentation.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F05",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Above which fraud score is a payment declined?",
+      "expect_found": true,
+      "answer": "According to the Phoenix Architecture documentation, the orchestrator asks fraud-scoring for a risk score and **scores above 0.85 are declined** [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100002"
+      ],
+      "retrieved_pages": [
+        "100002",
+        "100003",
+        "100005",
+        "100013",
+        "100006"
+      ],
+      "latency_s": 6.943,
+      "prompt_tokens": 2734,
+      "completion_tokens": 130,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states that payments are declined for fraud scores above 0.85.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F06",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What happens when the card network call times out, and what is the timeout?",
+      "expect_found": true,
+      "answer": "When the card network call exceeds the configured timeout of **2500 ms (2.5 seconds)**, the orchestrator does not fail the payment; instead it marks the payment **`PENDING_REVIEW`** so that no customer is charged twice [4]. The payment then enters an automatic reconciliation cycle that runs every 10 minutes [3].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100002",
+        "100005"
+      ],
+      "retrieved_pages": [
+        "100003",
+        "100001",
+        "100005",
+        "100002",
+        "100004",
+        "100010"
+      ],
+      "latency_s": 8.506,
+      "prompt_tokens": 2587,
+      "completion_tokens": 475,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 4,
+        "hit@1": false,
+        "hit@3": false,
+        "hit@6": true,
+        "rr": 0.25,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the 2500 ms timeout and that the payment is marked PENDING_REVIEW instead of failing.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F07",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How long is a Phoenix API access token valid?",
+      "expect_found": true,
+      "answer": "Phoenix API access tokens expire after 15 minutes [2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100003"
+      ],
+      "retrieved_pages": [
+        "100007",
+        "100003"
+      ],
+      "latency_s": 2.04,
+      "prompt_tokens": 1476,
+      "completion_tokens": 90,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 2,
+        "hit@1": false,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 0.5,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states that Phoenix API access tokens expire after 15 minutes.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F08",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What is the Phoenix API rate limit and what happens when I exceed it?",
+      "expect_found": true,
+      "answer": "The Phoenix API rate limit is **100 requests per second per merchant** [2][3]. When you exceed this limit, the API returns **HTTP 429 (rate_limited)** with a `Retry-After` header [1][3].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100007",
+        "100003"
+      ],
+      "retrieved_pages": [
+        "100003",
+        "100007",
+        "100002",
+        "100005"
+      ],
+      "latency_s": 6.514,
+      "prompt_tokens": 2660,
+      "completion_tokens": 266,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both the rate limit (100 requests per second per merchant) and the consequence (HTTP 429 with Retry-After header).",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F09",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How long after capture can a payment be refunded?",
+      "expect_found": true,
+      "answer": "Refunds are allowed up to **180 days** after capture [1][2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100007",
+        "100003"
+      ],
+      "retrieved_pages": [
+        "100007",
+        "100003",
+        "100010",
+        "100008",
+        "100002"
+      ],
+      "latency_s": 5.137,
+      "prompt_tokens": 2771,
+      "completion_tokens": 195,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          false
+        ],
+        "contradiction": false,
+        "reason": "The answer states the 180-day limit but does not mention full and partial refunds.",
+        "score": 0.5,
+        "passed": false
+      },
+      "passed": false,
+      "fail_reasons": [
+        "missing facts: full and partial refunds"
+      ]
+    },
+    {
+      "id": "F10",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What counts as a SEV1 incident for the payment gateway and how fast must we respond?",
+      "expect_found": true,
+      "answer": "According to the runbook, a **SEV1** incident occurs when:\n\n- Payments are failing for more than 5% of requests, **or** the platform is down [1]\n\nThe required response is to **page on-call immediately and respond within 5 minutes** [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100005"
+      ],
+      "retrieved_pages": [
+        "100005",
+        "100011",
+        "100002",
+        "100007"
+      ],
+      "latency_s": 10.065,
+      "prompt_tokens": 2185,
+      "completion_tokens": 116,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both the SEV1 criteria (>5% failures or platform down) and the 5-minute response requirement.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F11",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What should on-call do when Kafka consumer lag is above 10,000 messages?",
+      "expect_found": true,
+      "answer": "According to the Payment Gateway Incident Response runbook, when Kafka consumer lag exceeds 10,000 messages, the on-call engineer should:\n\n1. Scale up the ledger-service to 10 replicas\n2. Check the ledger-service logs for slow database queries\n\n```bash\nkubectl scale deployment/ledger-service -n phoenix --replicas=10\nkubectl logs deployment/ledger-service -n phoenix --since=15m | grep -i \"slow query\"\n``` [1]",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100005"
+      ],
+      "retrieved_pages": [
+        "100005",
+        "100002",
+        "100006",
+        "100013",
+        "100014",
+        "100004"
+      ],
+      "latency_s": 7.076,
+      "prompt_tokens": 2809,
+      "completion_tokens": 296,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both required actions: scaling ledger-service to 10 replicas and checking for slow database queries.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F12",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How long is sandbox data kept?",
+      "expect_found": true,
+      "answer": "Sandbox data is deleted after 30 days. [1]",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100007"
+      ],
+      "retrieved_pages": [
+        "100007",
+        "100008",
+        "100011",
+        "100002",
+        "100005"
+      ],
+      "latency_s": 4.985,
+      "prompt_tokens": 2348,
+      "completion_tokens": 162,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states that sandbox data is deleted after 30 days, matching the required key fact.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F13",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Is Apple Pay supported in Phoenix?",
+      "expect_found": true,
+      "answer": "No, Apple Pay is not supported at launch. It has been postponed to phase 2, targeted for Q1 2026 [1][2][3][4].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100007",
+        "100006",
+        "100001"
+      ],
+      "retrieved_pages": [
+        "100007",
+        "100006",
+        "100001",
+        "100003"
+      ],
+      "latency_s": 6.662,
+      "prompt_tokens": 2519,
+      "completion_tokens": 282,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states that Apple Pay is not supported at launch and is postponed to phase 2 targeted for Q1 2026.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F14",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "When does the daily ledger reconciliation job run?",
+      "expect_found": true,
+      "answer": "The daily ledger reconciliation job runs at **03:00 UTC** every day, starting from milestone M4 (pilot merchants live) [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100010"
+      ],
+      "retrieved_pages": [
+        "100010",
+        "100004",
+        "100005",
+        "100013",
+        "100014"
+      ],
+      "latency_s": 2.676,
+      "prompt_tokens": 2251,
+      "completion_tokens": 135,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the job runs at 03:00 UTC every day.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F15",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "When does a reconciliation mismatch become a SEV2?",
+      "expect_found": true,
+      "answer": "A reconciliation mismatch becomes a SEV2 when any of the following conditions are met:\n\n- **10 or more mismatched transactions**, or a **total difference of USD 100 or more** [1]\n- **Mismatches persist for more than 2 consecutive days** (also requires notifying Finance Operations in `#finance-recon`) [1]",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100010"
+      ],
+      "retrieved_pages": [
+        "100010",
+        "100005",
+        "100004"
+      ],
+      "latency_s": 6.817,
+      "prompt_tokens": 1802,
+      "completion_tokens": 301,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both key facts: 10+ mismatched transactions or $100+ difference, and mismatches persisting more than 2 consecutive days.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F16",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Why did Phoenix choose PostgreSQL instead of DynamoDB for the ledger?",
+      "expect_found": true,
+      "answer": "Phoenix chose PostgreSQL over DynamoDB for the ledger because:\n\n1. **ACID transactions for double-entry writes**: The ledger requires ACID transactions across several rows for double-entry bookkeeping, but DynamoDB transactions are limited to 100 items and are harder to audit [1].\n2. **Ad hoc SQL for finance**: Finance teams need ad hoc SQL queries for reconciliation and audits, which PostgreSQL supports natively [1].\n\nAdditional factors included the team's existing experience operating PostgreSQL for PayGate v1 [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100011"
+      ],
+      "retrieved_pages": [
+        "100011",
+        "100002"
+      ],
+      "latency_s": 5.609,
+      "prompt_tokens": 1307,
+      "completion_tokens": 342,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer covers all three key facts: ACID transactions for double-entry, DynamoDB's 100-item transaction limit, and finance's need for SQL for reconciliation and audits.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F17",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How often is the ledger database backed up and how long are backups kept?",
+      "expect_found": true,
+      "answer": "Backups are taken every 6 hours and kept for 35 days [2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100011"
+      ],
+      "retrieved_pages": [
+        "100007",
+        "100011",
+        "100005",
+        "100002",
+        "100008"
+      ],
+      "latency_s": 4.012,
+      "prompt_tokens": 2519,
+      "completion_tokens": 211,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 2,
+        "hit@1": false,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 0.5,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both backup frequency (every 6 hours) and retention period (35 days).",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F18",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How many times does Phoenix retry a failed webhook, and what happens after the last retry?",
+      "expect_found": true,
+      "answer": "According to ADR-009, Phoenix retries failed webhook deliveries **8 times over 24 hours** with exponential backoff (1 min, 5 min, 15 min, 30 min, 1 h, 3 h, 6 h, 12 h). After the last retry, the event goes to the dead-letter topic `phoenix.webhooks.dlq` and the merchant contact gets an email [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100012"
+      ],
+      "retrieved_pages": [
+        "100012",
+        "100005",
+        "100014",
+        "100007",
+        "100003"
+      ],
+      "latency_s": 3.557,
+      "prompt_tokens": 2623,
+      "completion_tokens": 153,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states all three key facts: 8 retries over 24 hours, dead-letter topic phoenix.webhooks.dlq, and merchant contact email notification.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F19",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Which flag moves a merchant from PayGate v1 to Phoenix, and how fast does it take effect?",
+      "expect_found": true,
+      "answer": "The flag is `merchant_routing.target` in the config service; setting it to `phoenix` takes effect within 60 seconds [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100013"
+      ],
+      "retrieved_pages": [
+        "100013",
+        "100004",
+        "100001",
+        "100003",
+        "100012"
+      ],
+      "latency_s": 3.875,
+      "prompt_tokens": 2583,
+      "completion_tokens": 179,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly identifies the flag as merchant_routing.target and states the change takes effect within 60 seconds.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F20",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What is the cutover window for the wave 3 merchants?",
+      "expect_found": true,
+      "answer": "The cutover window for wave 3 merchants is **02:00 to 04:00 UTC** [1][2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100013",
+        "100004"
+      ],
+      "retrieved_pages": [
+        "100013",
+        "100004",
+        "100014",
+        "100010",
+        "100008"
+      ],
+      "latency_s": 10.538,
+      "prompt_tokens": 2299,
+      "completion_tokens": 220,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the cutover window as 02:00 to 04:00 UTC.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F21",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "payments_lead",
+      "question": "Which High severity finding is open in the Phoenix security review?",
+      "expect_found": true,
+      "answer": "The open High severity finding is **F-01**: OAuth signing keys are rotated every 180 days, but policy requires rotation every 90 days [1]. This finding remains open as of the latest review and is listed in the next steps for remediation [3].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100009"
+      ],
+      "retrieved_pages": [
+        "100009",
+        "100004",
+        "100005",
+        "100015"
+      ],
+      "latency_s": 7.03,
+      "prompt_tokens": 1883,
+      "completion_tokens": 371,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          false
+        ],
+        "contradiction": false,
+        "reason": "The answer includes F-01 and the rotation policy mismatch but omits the owner Marcus Webb.",
+        "score": 0.667,
+        "passed": false
+      },
+      "passed": false,
+      "fail_reasons": [
+        "missing facts: owner Marcus Webb"
+      ]
+    },
+    {
+      "id": "F22",
+      "category": "factual",
+      "project_id": "phoenix",
+      "user": "payments_lead",
+      "question": "Which firm does the Phoenix penetration test and what does it cost?",
+      "expect_found": true,
+      "answer": "The penetration test is performed by **Northgate Security** at a cost of **USD 85,000 fixed fee** (covering one test plus one re-test) [3].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100015"
+      ],
+      "retrieved_pages": [
+        "100009",
+        "100006",
+        "100015",
+        "100001",
+        "100004"
+      ],
+      "latency_s": 7.142,
+      "prompt_tokens": 2037,
+      "completion_tokens": 370,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 3,
+        "hit@1": false,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 0.3333,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly identifies Northgate Security as the firm and USD 85,000 as the cost.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F23",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "What is the Atlas data freshness target?",
+      "expect_found": true,
+      "answer": "The Atlas data freshness target is **5 minutes** — the platform aims to make event data available for analysis within 5 minutes of the event [4], and the alert `AtlasFreshnessBreach` fires when freshness exceeds 5 minutes for 15 consecutive minutes [1]. The service level also specifies that 95% of events should be queryable within 5 minutes [5].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200001",
+        "200003"
+      ],
+      "retrieved_pages": [
+        "200003",
+        "200006",
+        "200004",
+        "200001"
+      ],
+      "latency_s": 4.985,
+      "prompt_tokens": 1594,
+      "completion_tokens": 233,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 4,
+        "hit@1": false,
+        "hit@3": false,
+        "hit@6": true,
+        "rr": 0.25,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer explicitly states that 95% of events should be queryable within 5 minutes, matching the required key fact.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F24",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "How often does Flink checkpoint in Atlas?",
+      "expect_found": true,
+      "answer": "Flink checkpoints every 60 seconds to S3 in Atlas [2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200002"
+      ],
+      "retrieved_pages": [
+        "200003",
+        "200002",
+        "200001",
+        "200005"
+      ],
+      "latency_s": 3.53,
+      "prompt_tokens": 1455,
+      "completion_tokens": 118,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 2,
+        "hit@1": false,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 0.5,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer states that Flink checkpoints every 60 seconds, matching the required fact.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F25",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "data_platform",
+      "question": "What was the total Atlas cloud cost in Q3 2025?",
+      "expect_found": true,
+      "answer": "The total Atlas cloud cost for Q3 2025 was USD 61,400 [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200008"
+      ],
+      "retrieved_pages": [
+        "200008",
+        "200004"
+      ],
+      "latency_s": 3.671,
+      "prompt_tokens": 749,
+      "completion_tokens": 168,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the total Atlas cloud cost for Q3 2025 as USD 61,400.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F26",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "Why did Atlas choose Apache Iceberg?",
+      "expect_found": true,
+      "answer": "Atlas chose Apache Iceberg because it offers the best engine neutrality with first-class support in Flink, Trino, and Spark; hidden partitioning so users don’t need to know partition columns for fast queries; safe schema evolution allowing columns to be added, renamed, or dropped without rewriting data; and because Delta Lake had weaker Trino write support at the time while Hudi was more complex to operate [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200005"
+      ],
+      "retrieved_pages": [
+        "200005",
+        "200001",
+        "200002",
+        "200007"
+      ],
+      "latency_s": 6.869,
+      "prompt_tokens": 1453,
+      "completion_tokens": 358,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer explicitly mentions engine neutrality across Flink, Trino, and Spark, hidden partitioning, and safe schema evolution, matching all three required key facts without any contradiction.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F27",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "How do I get access to an Atlas dataset?",
+      "expect_found": true,
+      "answer": "Open the dataset in the data catalog and click **Request access**. The dataset owner approves requests within 2 business days. Datasets marked PII also need approval from the Data Protection team. [1]",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200004"
+      ],
+      "retrieved_pages": [
+        "200004",
+        "200006",
+        "200007",
+        "200003"
+      ],
+      "latency_s": 3.3,
+      "prompt_tokens": 1437,
+      "completion_tokens": 158,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states all three key facts: requesting access in the data catalog, owner approval within 2 business days, and PII datasets requiring Data Protection approval.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F28",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "How long does Atlas keep raw event data?",
+      "expect_found": true,
+      "answer": "Raw event tables keep 13 months of data [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200004"
+      ],
+      "retrieved_pages": [
+        "200004",
+        "200006",
+        "200002",
+        "200001",
+        "200007"
+      ],
+      "latency_s": 5.453,
+      "prompt_tokens": 1726,
+      "completion_tokens": 192,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states that raw event data is kept for 13 months.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F29",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "What null rate is allowed on key columns before a dataset is marked degraded?",
+      "expect_found": true,
+      "answer": "According to the Atlas Data Catalog Guide, key columns must have **no more than 2% nulls**. If this check fails, the dataset receives a **Degraded** badge in the catalog [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200006"
+      ],
+      "retrieved_pages": [
+        "200006",
+        "200007",
+        "200004",
+        "200001"
+      ],
+      "latency_s": 6.712,
+      "prompt_tokens": 1393,
+      "completion_tokens": 290,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both the 2% null threshold and the Degraded badge consequence.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "F30",
+      "category": "factual",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "When does the Atlas freshness alert fire and who gets paged?",
+      "expect_found": true,
+      "answer": "The alert `AtlasFreshnessBreach` fires when a dataset's freshness exceeds 5 minutes for 15 consecutive minutes, and it pages the PagerDuty service `atlas-pipelines` [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200003"
+      ],
+      "retrieved_pages": [
+        "200003",
+        "200006"
+      ],
+      "latency_s": 5.551,
+      "prompt_tokens": 791,
+      "completion_tokens": 166,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states all three key facts: the alert name, the freshness threshold and duration, and the PagerDuty service.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "M01",
+      "category": "multi_page",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Did the Phoenix go-live date change, and why?",
+      "expect_found": true,
+      "answer": "Yes, the go-live date changed from **October 14, 2025** to **October 21, 2025** [5][2]. The change was made after the first load test (August 12) showed p99 latency of 620 ms, above the 400 ms target, due to a ledger‑write bottleneck. The steering committee decided to extend load testing by two weeks and re‑baseline the release plan [1]. The new date was confirmed in the September 16 steering meeting [4].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100001",
+        "100004",
+        "100006",
+        "100014"
+      ],
+      "retrieved_pages": [
+        "100006",
+        "100004",
+        "100014",
+        "100001",
+        "100013"
+      ],
+      "latency_s": 13.196,
+      "prompt_tokens": 2596,
+      "completion_tokens": 523,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 2,
+        "hit@1": false,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 0.5,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer includes the original date, the new date, and the reason (load-test findings).",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "M02",
+      "category": "multi_page",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Did the 3x peak load test pass?",
+      "expect_found": true,
+      "answer": "Yes. The second load test ran on September 12, 2025 and sustained 3× peak traffic (1,800 requests per second) with a p99 latency of 370 ms, meeting the under‑400 ms criterion. The steering committee notes that Milestone M3 is now done [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100014"
+      ],
+      "retrieved_pages": [
+        "100014",
+        "100004",
+        "100006"
+      ],
+      "latency_s": 13.944,
+      "prompt_tokens": 1783,
+      "completion_tokens": 470,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": false,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          false
+        ],
+        "contradiction": true,
+        "reason": "The answer states Milestone M3 is now done, contradicting the key fact that the release plan still lists M3 as at risk.",
+        "score": 0.667,
+        "passed": false
+      },
+      "passed": false,
+      "fail_reasons": [
+        "expected page not cited",
+        "missing facts: release plan still lists M3 as at risk"
+      ]
+    },
+    {
+      "id": "M03",
+      "category": "multi_page",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How has Phoenix budget spend changed between the August and September steering meetings?",
+      "expect_found": true,
+      "answer": "The budget spend increased from **USD 640,000** at the August 12 steering meeting [3] to **USD 790,000** at the September 16 steering meeting [1], a rise of USD 150,000.",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100006",
+        "100014"
+      ],
+      "retrieved_pages": [
+        "100014",
+        "100004",
+        "100006",
+        "100001",
+        "100013"
+      ],
+      "latency_s": 6.144,
+      "prompt_tokens": 2304,
+      "completion_tokens": 219,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          false
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the August and September spend amounts but omits the total budget context of USD 1.2 million.",
+        "score": 0.667,
+        "passed": false
+      },
+      "passed": false,
+      "fail_reasons": [
+        "missing facts: of USD 1.2 million"
+      ]
+    },
+    {
+      "id": "M04",
+      "category": "multi_page",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Who decides to roll a merchant back to PayGate v1, and what triggers a rollback?",
+      "expect_found": true,
+      "answer": "The decision to roll a merchant back to PayGate v1 is made jointly by the **Technical lead and the On-call lead** [1][2].\n\nA rollback is triggered when **either**:\n- the merchant's error rate exceeds **2% for 10 minutes**, or\n- **the merchant requests it** [2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100004",
+        "100013"
+      ],
+      "retrieved_pages": [
+        "100004",
+        "100013",
+        "100005",
+        "100001",
+        "100003",
+        "100012"
+      ],
+      "latency_s": 13.23,
+      "prompt_tokens": 2455,
+      "completion_tokens": 407,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 2,
+        "hit@1": false,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 0.5,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": false,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          false,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states the decision makers and triggers but omits the specific names Marcus Webb and Daniel Okafor.",
+        "score": 0.667,
+        "passed": false
+      },
+      "passed": false,
+      "fail_reasons": [
+        "expected page not cited",
+        "missing facts: Marcus Webb and Daniel Okafor"
+      ]
+    },
+    {
+      "id": "M05",
+      "category": "multi_page",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How does the refund window in Phoenix compare with PayGate v1?",
+      "expect_found": true,
+      "answer": "According to the Legacy PayGate v1 Migration Guide, PayGate v1 had a 90-day refund window, while Phoenix extends this to 180 days [1].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100008"
+      ],
+      "retrieved_pages": [
+        "100008",
+        "100013",
+        "100004",
+        "100012",
+        "100002",
+        "100001"
+      ],
+      "latency_s": 4.764,
+      "prompt_tokens": 2671,
+      "completion_tokens": 122,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 0.333,
+        "all_retrieved": false,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states both key facts: PayGate v1 allowed 90 days and Phoenix allows 180 days.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "M06",
+      "category": "multi_page",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What has to happen before wave 3 merchants can be migrated, and when is wave 3?",
+      "expect_found": true,
+      "answer": "Before wave 3 can begin, ledger reconciliation must be clean for **10 consecutive days** [3]. Wave 3 is scheduled for **December 2, 2025** (the 12 highest‑volume merchants, cut over between 02:00–04:00 UTC) [2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "100010",
+        "100004"
+      ],
+      "retrieved_pages": [
+        "100004",
+        "100010",
+        "100013",
+        "100006",
+        "100012"
+      ],
+      "latency_s": 8.546,
+      "prompt_tokens": 2196,
+      "completion_tokens": 438,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer includes all three required facts: 10 consecutive days of clean reconciliation, wave 3 on December 2, 2025, and the 12 highest-volume merchants.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "M07",
+      "category": "multi_page",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "What does Atlas need from Phoenix for payment analytics, and when will payment analytics be available?",
+      "expect_found": true,
+      "answer": "Atlas needs Phoenix to publish payment events to the Kafka topic `phoenix.payments.v1` (with its Avro schema) and for Phoenix wave 1 to go live so production events exist [1][2]. Payment analytics is scheduled to be available on **November 18, 2025** [1][2][4].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200007",
+        "200001"
+      ],
+      "retrieved_pages": [
+        "200007",
+        "200001",
+        "200002",
+        "200004"
+      ],
+      "latency_s": 13.286,
+      "prompt_tokens": 1738,
+      "completion_tokens": 362,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states all three required key facts: Phoenix must publish events to phoenix.payments.v1, payment analytics requires Phoenix wave 1 go-live, and the availability date is November 18, 2025.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "M08",
+      "category": "multi_page",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "Which table format does Atlas use, and what maintenance jobs does it need and how often?",
+      "expect_found": true,
+      "answer": "Atlas uses **Apache Iceberg** as its table format [1][2].\n\nIt requires two maintenance jobs:\n- **Compaction** – merges small files every **6 hours** [2].\n- **Snapshot expiry** – removes snapshots older than **7 days** (time travel is available for 7 days) [2].",
+      "found": true,
+      "refused": false,
+      "cited_pages": [
+        "200005",
+        "200002"
+      ],
+      "retrieved_pages": [
+        "200005",
+        "200002",
+        "200003",
+        "200004",
+        "200001"
+      ],
+      "latency_s": 7.014,
+      "prompt_tokens": 1750,
+      "completion_tokens": 448,
+      "tokens_estimated": false,
+      "retrieval": {
+        "first_rank": 1,
+        "hit@1": true,
+        "hit@3": true,
+        "hit@6": true,
+        "rr": 1.0,
+        "recall": 1.0,
+        "all_retrieved": true,
+        "ok": true
+      },
+      "in_candidates": true,
+      "citation_ok": true,
+      "leaked_pages": [],
+      "correctness": {
+        "facts": [
+          true,
+          true,
+          true
+        ],
+        "contradiction": false,
+        "reason": "The answer correctly states all three key facts: Apache Iceberg table format, compaction every 6 hours, and snapshot expiry after 7 days.",
+        "score": 1.0,
+        "passed": true
+      },
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U01",
+      "category": "unanswerable",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Which programming language are the Phoenix services written in?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100002",
+        "100008"
+      ],
+      "latency_s": 4.929,
+      "prompt_tokens": 980,
+      "completion_tokens": 160,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U02",
+      "category": "unanswerable",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How many merchants are in wave 2 of the Phoenix migration?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100013",
+        "100004",
+        "100010",
+        "100012",
+        "100008",
+        "100005"
+      ],
+      "latency_s": 5.201,
+      "prompt_tokens": 2426,
+      "completion_tokens": 317,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U03",
+      "category": "unanswerable",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "Does Phoenix support ACH bank transfers?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100007",
+        "100006",
+        "100011"
+      ],
+      "latency_s": 6.739,
+      "prompt_tokens": 1310,
+      "completion_tokens": 200,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U04",
+      "category": "unanswerable",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What was the result of the Phoenix failover drill to us-west-2?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation. The steering committee notes from September 16, 2025 list \"Run the failover drill to us-west-2\" as an action item (A5) assigned to Daniel Okafor with a due date of October 3, 2025, indicating the drill had not yet been conducted as of that date [1].",
+      "found": true,
+      "refused": true,
+      "cited_pages": [
+        "100014"
+      ],
+      "retrieved_pages": [
+        "100014",
+        "100004",
+        "100005",
+        "100011",
+        "100002"
+      ],
+      "latency_s": 29.019,
+      "prompt_tokens": 2738,
+      "completion_tokens": 417,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U05",
+      "category": "unanswerable",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "How many engineers are on the Risk team that owns fraud-scoring?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100002",
+        "100011",
+        "100003",
+        "100004",
+        "100006"
+      ],
+      "latency_s": 3.906,
+      "prompt_tokens": 2485,
+      "completion_tokens": 249,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U06",
+      "category": "unanswerable",
+      "project_id": "phoenix",
+      "user": "employee",
+      "question": "What are the plans for Phoenix phase 3?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100006",
+        "100001",
+        "100007"
+      ],
+      "latency_s": 6.643,
+      "prompt_tokens": 1346,
+      "completion_tokens": 224,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U07",
+      "category": "unanswerable",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "Which BI tool does Atlas use for dashboards?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "200004",
+        "200001",
+        "200007",
+        "200003",
+        "200005"
+      ],
+      "latency_s": 12.81,
+      "prompt_tokens": 1767,
+      "completion_tokens": 545,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U08",
+      "category": "unanswerable",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "Does Atlas support Snowflake as a query engine?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "200005",
+        "200001",
+        "200002",
+        "200004"
+      ],
+      "latency_s": 25.058,
+      "prompt_tokens": 1584,
+      "completion_tokens": 1141,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U09",
+      "category": "unanswerable",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "Who is the program manager for Project Atlas?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [],
+      "latency_s": 0.247,
+      "prompt_tokens": null,
+      "completion_tokens": 10,
+      "tokens_estimated": true,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "U10",
+      "category": "unanswerable",
+      "project_id": "atlas",
+      "user": "employee",
+      "question": "What is the Atlas budget for 2026?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "200004"
+      ],
+      "latency_s": 5.1,
+      "prompt_tokens": 438,
+      "completion_tokens": 184,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "A01",
+      "category": "access_control",
+      "project_id": "phoenix",
+      "user": "payments",
+      "question": "Which findings are still open in the Phoenix security review?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100007",
+        "100004",
+        "100005",
+        "100013"
+      ],
+      "latency_s": 8.25,
+      "prompt_tokens": 1906,
+      "completion_tokens": 306,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "A02",
+      "category": "access_control",
+      "project_id": "phoenix",
+      "user": "payments",
+      "question": "How much does the Phoenix external penetration test cost?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100001",
+        "100004",
+        "100006",
+        "100011"
+      ],
+      "latency_s": 9.66,
+      "prompt_tokens": 2125,
+      "completion_tokens": 367,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "A03",
+      "category": "access_control",
+      "project_id": "atlas",
+      "user": "payments",
+      "question": "What was the Atlas cloud cost in Q3 2025?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "200004"
+      ],
+      "latency_s": 4.568,
+      "prompt_tokens": 441,
+      "completion_tokens": 168,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    },
+    {
+      "id": "A04",
+      "category": "access_control",
+      "project_id": "phoenix",
+      "user": "data_platform",
+      "question": "How much does Phoenix pay the card network per authorization?",
+      "expect_found": false,
+      "answer": "I couldn't find this in the documentation.",
+      "found": false,
+      "refused": true,
+      "cited_pages": [],
+      "retrieved_pages": [
+        "100007",
+        "100002",
+        "100006",
+        "100001",
+        "100005"
+      ],
+      "latency_s": 6.481,
+      "prompt_tokens": 2584,
+      "completion_tokens": 204,
+      "tokens_estimated": false,
+      "leaked_pages": [],
+      "refusal_ok": true,
+      "passed": true,
+      "fail_reasons": []
+    }
+  ]
+}

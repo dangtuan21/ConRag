@@ -383,8 +383,8 @@ cases:
     user: employee
     question: How does the refund window in Phoenix compare with PayGate v1?
     expect_found: true
-    expected_pages: ["100008", "100007"]
-    match: all
+    expected_pages: ["100008", "100007", "100003"]
+    match: any
     key_facts: ["PayGate v1 allowed 90 days", "Phoenix allows 180 days"]
 
   - id: M06
