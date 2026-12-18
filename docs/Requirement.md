@@ -163,6 +163,48 @@ The model choices must be configurable so they can be swapped after an eval comp
   +--------------------------------------+    +---------------------------+
 ```
 
+#### Flow A sequence: who calls whom
+
+The same flow as a sequence diagram across ConRAG's components. Ids in brackets point to sections 5, 7 and 9.
+
+```
+User      Frontend      Backend       cr-ai        Cache       Bedrock        LLM    KB (OpenSearch)
+ |            |            |            |            |            |            |            |
+ |--ask------>|            |            |            |            |            |            |
+ |            |--POST----->|            |            |            |            |            |
+ |            |            |--session? no: 401 sign in            |            |            | [FR-ACL-1]
+ |            |            |--query---->|            |            |            |            |
+ |            |            |  (+ user id, groups)    |            |            |            |
+ |            |            |            |--permission fingerprint |            |            | [FR-ACL-4]
+ |            |            |            |--lookup--->|            |            |            |
+ |            |            |            |<-hit/miss--|            |            |            | [7.3]
+ |            |            |            |  (hit: return it, skip the rest)     |            |
+ |            |            |            |--router: classify, detect            |            | [FR-RET-1]
+ |            |            |            |  project, rewrite follow-up          |            |
+ |            |            |            |  (out of scope: polite refusal)      |            |
+ |            |            |            |--embed query (Titan)--->|            |            |
+ |            |            |            |--vector + BM25, ACL filter, top 50--------------->| [FR-RET-2,3]
+ |            |            |            |<-chunks + Q&A entries-----------------------------|
+ |            |            |            |--RRF fuse  |            |            |            |
+ |            |            |            |--rerank (Cohere)------->|            |            | [FR-RET-4]
+ |            |            |            |<-top 5-8----------------|            |            |
+ |            |            |            |--retrieval gate: best < threshold?   |            | [FR-GRD-2]
+ |            |            |            |  (yes: "I don't know" -> Flow B)     |            |
+ |            |            |            |--grounded prompt + sources---------->|            | [FR-GEN-1]
+ |            |            |            |<-answer with [n] citations-----------|            | [FR-GEN-2]
+ |            |            |            |--guardrails check------>|            |            | [FR-GRD-4]
+ |            |            |            |--verify citations, confidence        |            | [FR-GEN-3]
+ |            |            |            |  (confidence < T: "I don't know"     |            | [FR-GRD-3]
+ |            |            |            |   -> Flow B)            |            |            |
+ |            |            |            |--store---->|            |            |            |
+ |            |            |<-answer----|            |            |            |            |
+ |<-cited answer (SSE)-----|            |            |            |            |            |
+ |            |            |            |--log trace, metrics     |            |            | [9]
+ |            |            |            |            |            |            |            |
+```
+
+Three branches end the flow early: a cache hit returns the cached answer, an out-of-scope question gets a polite refusal, and a failed retrieval gate or low confidence returns "I don't know" and continues in Flow B. Tokens stream to the user as soon as the checks allow (FR-UI-1).
+
 ### Flow B: "I don't know" -> Question Queue -> knowledge base
 
 ```
@@ -228,6 +270,47 @@ The model choices must be configurable so they can be swapped after an eval comp
   +-------------------------------+
 ```
 
+#### Flow B sequence: who calls whom
+
+The same flow as a sequence diagram across ConRAG's components. Ids in brackets point to the requirements in section 5.10.
+
+```
+User      Frontend    Backend     cr-ai       Queue       Team member  KB (OpenSearch)
+ |           |           |           |           |             |              |
+ |--ask----->|           |           |           |             |              |
+ |           |--POST---->|           |           |             |              |
+ |           |           |--query--->|           |             |              |
+ |           |           |           |--search (ACL filter)------------------>|
+ |           |           |           |<---------------------- no good chunks -|
+ |           |           |<-found=false          |             |              |
+ |<-"I don't know" + [Send to team]  |           |             |   [FR-GEN-7] |
+ |--confirm->|           |           |           |             |    [FR-QQ-1] |
+ |           |--POST /questions----->|           |             |              |
+ |           |           |           |--resolve owning team (registry)        |
+ |           |           |           |  [FR-QQ-2]|             |              |
+ |           |           |           |--similar open ticket?-->|  [FR-QQ-4]   |
+ |           |           |           |<--none / existing-------|              |
+ |           |           |           |--create ticket (OPEN)-->|  [FR-QQ-3]   |
+ |<-"Sent to Payments team"          |           |--notify---->|  [FR-QQ-5]   |
+ |           |           |           |           |<--claim-----|  CLAIMED     |
+ |           |           |           |           |<--answer----|  ANSWERED    |
+ |<---------------------- notify asker + followers |           |  [FR-QQ-8]   |
+ |           |           |           |           |<--approve---|  APPROVED    |
+ |           |           |           |           |             |  [FR-QQ-10]  |
+ |           |           |           |<--approved Q&A entry----|              |
+ |           |           |           |--chunk + embed + index (team_answer,   |
+ |           |           |           |  project ACL, expiry) ---------------->|
+ |           |           |           |  [FR-QQ-11]             |              |
+ |           |           |           |--purge "I don't know" cache [FR-QQ-15] |
+ |           |           |           |           |             |              |
+ |  ...later, someone asks a similar question...  |             |              |
+ |--ask----->|--POST---->|--query--->|--search (ACL filter)------------------>|
+ |           |           |           |<-------------------- Q&A entry chunk --|
+ |<-- cited answer: "Answered by <name>, Payments team, <date>" [FR-QQ-12]    |
+```
+
+If the approver rejects the answer, the ticket ends as REJECTED and nothing is written to the knowledge base (FR-QQ-6). If no one answers within the SLA, the ticket is escalated to the project owner or team lead (FR-QQ-7).
+
 ### Flow C: Ingestion and sync
 
 ```
@@ -259,6 +342,146 @@ The model choices must be configurable so they can be swapped after an eval comp
   | Purge cache entries citing changed pages; bump index ver. |
   +-----------------------------------------------------------+
 ```
+
+#### Flow C sequence: who calls whom
+
+The same flow as a sequence diagram across ConRAG's components. It has three triggers: a webhook, the daily reconciliation crawl, and an approved team answer from Flow B. Ids in brackets point to sections 5 and 7.
+
+```
+Confluence  Webhook API      SQS        Worker       Bedrock  KB (OpenSearch)   Cache        Queue
+    |            |            |            |            |            |            |            |
+ --- 1. A page changes in Confluence ---
+    |--event---->|            |            |            |            |            |            |
+    |            |  (page id, type)        |            |            |            |            | [FR-ING-2]
+    |<-202-------|            |            |            |            |            |            |
+    |            |--enqueue-->|            |            |            |            |            |
+    |            |            |  (dedupe per page)      |            |            |            |
+    |            |            |--job------>|            |            |            |            |
+    |<-GET page (v2)-----------------------|            |            |            |            | [FR-ING-1]
+    |--page, version, labels-------------->|            |            |            |            |
+    |<-GET restrictions--------------------|            |            |            |            | [FR-ING-6]
+    |            |            |            |  (page + ancestors + space)          |            |
+    |--groups, users---------------------->|            |            |            |            |
+    |            |            |            |--registry: space -> project, team    |            | [FR-ING-3]
+    |            |            |            |  (unmapped space or deleted page:    |            |
+    |            |            |            |   delete its chunks, skip the rest)  |            | [FR-ING-7]
+    |            |            |            |--XHTML -> Markdown      |            |            | [FR-ING-4]
+    |            |            |            |--chunk on headings, overlap,         |            | [FR-CHK-1,3]
+    |            |            |            |  contextual header      |            |            | [FR-CHK-4]
+    |            |            |            |--get chunks------------>|            |            |
+    |            |            |            |<-hashes-----------------|            |            |
+    |            |            |            |--compare content hashes |            |            | [FR-ING-7]
+    |            |            |            |--embed new>|            |            |            |
+    |            |            |            |  (changed chunks only, batched)      |            | [FR-ING-9]
+    |            |            |            |<-vectors---|            |            |            |
+    |            |            |            |--upsert---------------->|            |            | [FR-ING-9]
+    |            |            |            |  (with ACL; delete stale chunks)     |            |
+    |            |            |            |--ACL / title / parent changed?       |            |
+    |            |            |            |  yes: re-check every descendant      |            | [FR-ACL-3]
+    |            |            |            |  (metadata only, no re-embed)        |            |
+    |            |            |            |--purge entries citing page---------->|            | [7.3]
+    |            |            |            |--bump index version     |            |            |
+    |            |            |            |            |            |            |            |
+ --- 2. Every 24 h: reconciliation crawl ---
+    |            |            |--crawl---->|            |            |            |            |
+    |            |            |  (scheduler)            |            |            |            |
+    |<-list pages--------------------------|            |            |            |            | [FR-ING-2]
+    |            |            |            |  (every mapped space)   |            |            |
+    |--page ids--------------------------->|            |            |            |            |
+    |            |            |            |--each page: same steps as 1          |            |
+    |            |            |            |--delete gone----------->|            |            |
+    |            |            |            |            |            |            |            |
+ --- 3. A team answer is approved (from Flow B) ---
+    |            |            |            |<-approved Q&A entry-------------------------------|
+    |            |            |            |--chunk + contextual header           |            |
+    |            |            |            |--embed---->|            |            |            |
+    |            |            |            |<-vectors---|            |            |            |
+    |            |            |            |--upsert---------------->|            |            | [FR-QQ-11]
+    |            |            |            |  (team_answer, project ACL)          |            |
+    |            |            |            |--purge "I don't know"--------------->|            | [FR-QQ-15]
+    |            |            |            |            |            |            |            |
+```
+
+In Phase 1, an in-process job queue with one worker thread stands in for SQS, and there is no cache to purge yet. The job shapes are the same, so moving to SQS does not change the steps.
+
+### Entity diagram (from Flows A, B and C)
+
+The data the three flows read and write. Notation: `PK` = primary key, `FK` = foreign key, `1` / `N` / `0..1` = how many on each end of a line. Relationships that would cross the diagram are shown only as `FK` fields: PROJECT → QUESTION and TICKET, TEAM → TICKET, GROUP → PAGE_RESTRICTION, USER → TICKET_FOLLOWER and QA_ENTRY, PAGE → its parent PAGE.
+
+```
++--------------------------+    +--------------------------+    +--------------------------+    +--------------------------+
+| TEAM                     |    | INGEST_JOB               |    | USER                     |    | USER_GROUP               |
++--------------------------+    +--------------------------+    +--------------------------+    +--------------------------+
+| PK team_id               |    | PK job_id                |    | PK user_id               |1  N| FK user_id               |
+|    name                  |    | FK page_id (null = crawl)|    |    email, name           |----| FK group_name            |
+|    queue settings        |    |    type, status          |    +--------------------------+    +--------------------------+
++--------------------------+    |    created_at, result    |                 | 1                             | N
+             | 1                +--------------------------+                 |                               | 1
+             | N                                                             | N                +--------------------------+
++--------------------------+                                    +--------------------------+    | GROUP                    |
+| PROJECT                  |                                    | QUESTION                 |    +--------------------------+
++--------------------------+                                    +--------------------------+    | PK group_name            |
+| PK project_id            |                                  1 | PK question_id           |    +--------------------------+
+| FK team_id               |                                 +--| FK user_id               |    | TRACE                    |
+|    name, aliases         |                                 |  | FK project_id (scope)    |    +--------------------------+
++--------------------------+                                 |  |    text, rewritten_text  |1  1| PK trace_id              |
+             | 1                                             |  |    asked_at, found       |----| FK question_id           |
+             | N                                             |  +--------------------------+    |    steps, cost, latency  |
++--------------------------+                                 |               | 1                +--------------------------+
+| SPACE                    |                                 |               | 1
++--------------------------+                                 |  +--------------------------+
+| PK space_key             |                                 |  | ANSWER                   |
+| FK project_id            |                                 |  +--------------------------+    +--------------------------+
+|    name, read groups     |                                 |  | PK answer_id             |    | CACHE_ENTRY              |
++--------------------------+                                 |  | FK question_id           |    +--------------------------+
+             | 1                                             |  |    text, confidence      |1  N| PK cache_key = hash of   |
+             | N                                             |  |    model, tokens, latency|----|    question + project +  |
++--------------------------+                                 |  +--------------------------+    |    perms + index version |
+| PAGE                     |                                 |               | 1                | FK answer_id             |
++--------------------------+    +--------------------------+ |               | N                |    cited page_ids, ttl   |
+| PK page_id               |    | CHUNK                    | |  +--------------------------+    +--------------------------+
+| FK space_key             |    +--------------------------+ |  | CITATION                 |
+| FK parent_id -> PAGE     |1  N| PK chunk_id              | |  +--------------------------+
+|    title, version, url   |----| FK page_id (Confluence)  |1| N| FK answer_id             |
+|    labels, author        |    | FK qa_id (team answer)   |-+--| FK chunk_id              |
+|    last_modified         |    |    source_type           | |  |    n  (the [n] in text)  |
+|    ancestor_ids          |    |    project_id, team_id   | |  +--------------------------+
++--------------------------+    |    header, text          | |
+             | 1                |    embedding [1024]      | |
+             |                  |    acl_groups, acl_users | |
+             | N                |    content_hash, model   | |  +--------------------------+
++--------------------------+    +--------------------------+ |  | TICKET                   |
+| PAGE_RESTRICTION         |                 | N             |  +--------------------------+    +--------------------------+
++--------------------------+                 | 1         0..1|  | PK ticket_id             |    | TICKET_FOLLOWER          |
+| FK page_id               |    +--------------------------+ +--| FK question_id           |    +--------------------------+
+| FK group_name / user_id  |    | QA_ENTRY                 |    | FK team_id, project_id   |1  N| FK ticket_id             |
+|    operation = read      |    +--------------------------+    | FK assignee_id -> USER   |----| FK user_id               |
++--------------------------+    | PK qa_id                 |0..1|    status, sla_due_at    |    +--------------------------+
+                                | FK ticket_id             |----|    retrieved_page_ids    |
+                                |    question, answer      |    +--------------------------+
+                                |    links                 |
+                                | FK author_id -> USER     |
+                                | FK approver_id -> USER   |
+                                |    acl, expires_at       |
+                                |    indexed_at            |
+                                +--------------------------+
+```
+
+| Entity | Used in | Written by | Stored in |
+| --- | --- | --- | --- |
+| TEAM, PROJECT, SPACE | A (scope), B (routing), C (mapping) | admins | project registry (FR-ING-3) |
+| PAGE, PAGE_RESTRICTION | C | Confluence (source of truth) | Confluence; copied onto each chunk |
+| INGEST_JOB | C | webhook receiver, scheduler | SQS (Phase 1: in-process queue) |
+| CHUNK | A (search), B (Q&A), C (index) | ingestion worker | OpenSearch: one index, vector + BM25 + ACL |
+| USER, GROUP, USER_GROUP | A (permissions), B (asker, answerer) | SSO / IdP (Phase 1: allow-list) | IdP |
+| QUESTION, ANSWER, CITATION, TRACE | A | cr-ai | logs and traces (Section 9) |
+| CACHE_ENTRY | A (lookup), C (purge) | cr-ai | Redis / Valkey (Section 7.3) |
+| TICKET, TICKET_FOLLOWER, QA_ENTRY | B | Question Queue | relational DB (Postgres) |
+
+Two rules shape the model:
+
+- **A CHUNK comes from exactly one source:** a Confluence PAGE (`source_type = page`) or an approved QA_ENTRY (`source_type = team_answer`). Either way it carries a copy of its project, team and ACL, so search can filter in one query (FR-RET-3).
+- **The CACHE_ENTRY key includes the permission fingerprint,** so a cached answer is never served to a user with different access (FR-ACL-4). Its cited page ids let Flow C purge it when one of those pages changes.
 
 ---
 
